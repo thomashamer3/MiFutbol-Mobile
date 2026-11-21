@@ -58,8 +58,11 @@ ion-toolbar {
   --min-height: 56px;
 }
 
-ion-header {
+/* El md trae una sombra Material de 3 capas; el sistema es plano: línea fina. */
+ion-header,
+ion-header.header-md {
   box-shadow: none;
+  border-bottom: 1px solid var(--mf-border);
 }
 
 ion-header::after {
@@ -74,6 +77,12 @@ ion-title {
 
 ion-back-button {
   --color: var(--mf-text);
+}
+
+/* Solo la flecha en todas las pantallas (antes unas mostraban "CANCHAS", "MÁS" y
+   otras no, y el texto cortaba el título). El texto sigue como nombre accesible. */
+ion-back-button::part(text) {
+  display: none;
 }
 
 /* --- Contenido y secciones ---------------------------------------------- */
@@ -310,12 +319,12 @@ ion-card-content {
 
 .mf-icon-chip--win {
   background: var(--mf-win-soft);
-  color: var(--mf-win);
+  color: var(--mf-win-ink);
 }
 
 .mf-icon-chip--loss {
   background: var(--mf-loss-soft);
-  color: var(--mf-loss);
+  color: var(--mf-loss-ink);
 }
 
 html.dark .mf-icon-chip--accent {
@@ -363,6 +372,12 @@ ion-list {
   --ion-item-background: transparent;
   background: transparent;
   padding: 0;
+}
+
+/* Listas que van directo en ion-content (Lesiones, Recordatorios): sin esto
+   tocaban los bordes de la pantalla. El margen inferior deja lugar al FAB. */
+ion-content > ion-list.mf-list {
+  margin: 1rem 1rem calc(5.5rem + env(safe-area-inset-bottom));
 }
 
 ion-list.mf-list {
@@ -416,17 +431,17 @@ ion-badge {
 
 .mf-pill--win {
   background: var(--mf-win-soft);
-  color: var(--mf-win);
+  color: var(--mf-win-ink);
 }
 
 .mf-pill--draw {
   background: var(--mf-draw-soft);
-  color: var(--mf-draw);
+  color: var(--mf-draw-ink);
 }
 
 .mf-pill--loss {
   background: var(--mf-loss-soft);
-  color: var(--mf-loss);
+  color: var(--mf-loss-ink);
 }
 
 .mf-pill--brand {
@@ -500,7 +515,8 @@ ion-item.item-has-focus {
 
 /* --- Búsqueda y segmentos ------------------------------------------------ */
 
-ion-searchbar {
+/* `:root` gana a la clase scoped del md, que traía su propia sombra. */
+:root ion-searchbar {
   --background: var(--mf-surface);
   --border-radius: var(--mf-radius-sm);
   --box-shadow: none;
@@ -510,22 +526,25 @@ ion-searchbar {
   padding: 0.25rem 0.75rem;
 }
 
+ion-searchbar .searchbar-input {
+  border: 1px solid var(--mf-border);
+}
+
 ion-segment {
   --background: var(--mf-surface-2);
-  --indicator-color: var(--mf-brand);
-  --color: var(--mf-text-muted);
-  --color-checked: #ffffff;
   border-radius: var(--mf-radius-sm);
   padding: 0.2rem;
 }
 
-html.dark ion-segment {
-  --color-checked: #0e1a09;
-}
-
+/* Las variables van en el botón: el md las define en su propio :host y las del
+   ion-segment no llegaban (la opción activa quedaba sin relleno). */
 ion-segment-button {
+  --background-checked: var(--mf-brand);
+  --background-hover: transparent;
+  --color: var(--mf-text-muted);
+  --color-checked: #ffffff;
+  --indicator-color: transparent;
   --border-radius: 0.6rem;
-  --indicator-height: 100%;
   --padding-start: 0.4rem;
   --padding-end: 0.4rem;
   min-height: 44px;
@@ -534,6 +553,10 @@ ion-segment-button {
   /* Sin mayúsculas ni tracking: con 4 opciones a 360px "Favoritos"/"Borradores" se cortaban. */
   text-transform: none;
   letter-spacing: 0;
+}
+
+html.dark ion-segment-button {
+  --color-checked: #0e1a09;
 }
 
 /* --- Estados vacíos y carga --------------------------------------------- */

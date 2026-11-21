@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { Router, RouterLink } from '@angular/router';
 import {
   IonBackButton,
-  IonBadge,
   IonButton,
   IonButtons,
   IonContent,
@@ -19,7 +18,7 @@ import {
   IonToolbar,
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
-import { addOutline, notificationsOutline } from 'ionicons/icons';
+import { addOutline, checkmarkDoneOutline, notificationsOutline, trashOutline } from 'ionicons/icons';
 
 import { RecordatorioRepository } from '../../core/db/repositories/recordatorio.repository';
 import { TEXTOS } from '../../core/i18n/textos';
@@ -40,7 +39,6 @@ import { FeedbackService } from '../../shared/ui/feedback.service';
     IonList,
     IonItem,
     IonLabel,
-    IonBadge,
     IonNote,
     IonButton,
     IonSpinner,
@@ -63,7 +61,7 @@ export class RecordatoriosPage {
   readonly error = signal<string | null>(null);
 
   constructor() {
-    addIcons({ addOutline, notificationsOutline });
+    addIcons({ addOutline, checkmarkDoneOutline, notificationsOutline, trashOutline });
   }
 
   ionViewWillEnter(): void {

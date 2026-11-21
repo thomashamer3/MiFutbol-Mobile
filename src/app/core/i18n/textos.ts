@@ -451,7 +451,7 @@ export const TEXTOS = {
     detalle: 'Tu recorrido como jugador.',
     perfil: 'Perfil',
     hitos: 'Hitos',
-    timeline: 'Timeline',
+    timeline: 'Historial',
     sinPartidos: 'Todavía no hay partidos en tu carrera.',
     primerPartido: 'Primer partido',
     cienGoles: '100 goles',

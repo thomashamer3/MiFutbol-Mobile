@@ -67,8 +67,12 @@
             } @empty {
               <div
                 class="color"
-                [style.background]="camiseta.colorPrincipal || 'var(--ion-color-step-200)'"
-              ></div>
+                [style.background]="camiseta.colorPrincipal || null"
+              >
+                <span class="color__icono" aria-hidden="true">
+                  <ion-icon name="shirt-outline"></ion-icon>
+                </span>
+              </div>
             }
           </div>
           <ion-card-content>

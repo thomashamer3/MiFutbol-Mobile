@@ -31,6 +31,8 @@ import {
 } from '../../core/db/repositories/stats.repository';
 import { TEXTOS } from '../../core/i18n/textos';
 import { BarChartComponent } from '../../shared/ui/bar-chart/bar-chart.component';
+import { etiquetasMes } from '../../core/utils/fechas';
+import { NumeroPipe } from '../../shared/pipes/numero.pipe';
 import { FechaPartidoPipe } from '../../shared/pipes/fecha-partido.pipe';
 import { StatCardComponent } from '../../shared/ui/stat-card/stat-card.component';
 
@@ -64,6 +66,7 @@ function colorTema(token: string, respaldo: string): string {
     BarChartComponent,
     StatCardComponent,
     FechaPartidoPipe,
+    NumeroPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -89,7 +92,10 @@ export class EstadisticasPage {
     responsive: true,
     maintainAspectRatio: false,
     plugins: { legend: { position: 'bottom' } },
-    scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+    scales: {
+      x: { grid: { display: false }, ticks: { maxRotation: 0, autoSkipPadding: 8 } },
+      y: { beginAtZero: true, ticks: { precision: 0 } },
+    },
   };
 
   constructor() {
@@ -126,17 +132,21 @@ export class EstadisticasPage {
       this.porMes.set(porMes);
       this.records.set(records);
       this.chartData.set({
-        labels: porMes.map((punto) => punto.mes),
+        labels: etiquetasMes(porMes.map((punto) => punto.mes)),
         datasets: [
           {
             label: TEXTOS.estadisticas.goles,
             data: porMes.map((punto) => punto.goles),
             backgroundColor: colorTema('--mf-brand', '#2f6a1f'),
+            borderRadius: 4,
+            maxBarThickness: 18,
           },
           {
             label: TEXTOS.estadisticas.asistencias,
             data: porMes.map((punto) => punto.asistencias),
             backgroundColor: colorTema('--mf-accent', '#f2b134'),
+            borderRadius: 4,
+            maxBarThickness: 18,
           },
         ],
       });
@@ -159,4 +169,3 @@ export class EstadisticasPage {
     }
   }
 }
-

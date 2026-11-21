@@ -5,7 +5,7 @@
     </ion-buttons>
     <ion-title>{{ textos.partidos.detalle }}</ion-title>
     @if (partido(); as p) {
-      <ion-button slot="end" [routerLink]="['/tabs/partidos', p.id, 'editar']">
+      <ion-button slot="end" fill="clear" [routerLink]="['/tabs/partidos', p.id, 'editar']">
         {{ textos.comun.editar }}
       </ion-button>
     }
@@ -76,94 +76,79 @@
         </h2>
         <div class="info-grid">
           <div class="info">
-            <ion-icon name="shirt-outline" aria-hidden="true"></ion-icon>
             <span>{{ textos.partidos.camiseta }}</span>
             <strong>{{ p.camisetaNombre || textos.partidos.sinCamiseta }}</strong>
           </div>
           @if (p.botinNombre) {
             <div class="info">
-              <ion-icon name="football-outline" aria-hidden="true"></ion-icon>
               <span>{{ textos.partidos.botin }}</span>
               <strong>{{ p.botinNombre }}</strong>
             </div>
           }
           <div class="info">
-            <ion-icon name="people-outline" aria-hidden="true"></ion-icon>
             <span>{{ textos.partidos.equipo }}</span>
             <strong>{{ p.equipoNombre || textos.comun.sinDatos }}</strong>
           </div>
           <div class="info">
-            <ion-icon name="calendar-outline" aria-hidden="true"></ion-icon>
             <span>{{ textos.partidos.dia }}</span>
             <strong>{{ diaTexto() }}</strong>
           </div>
           <div class="info">
-            <ion-icon name="football-outline" aria-hidden="true"></ion-icon>
             <span>{{ textos.partidos.diferenciaGol }}</span>
             <strong>{{ p.diferenciaGol > 0 ? '+' + p.diferenciaGol : p.diferenciaGol }}</strong>
           </div>
           @if (p.estadoCancha > 0) {
             <div class="info">
-              <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
               <span>{{ textos.partidos.estadoCancha }}</span>
               <strong>{{ estadoCanchaTexto() }}</strong>
             </div>
           }
           <div class="info">
-            <ion-icon name="football-outline" aria-hidden="true"></ion-icon>
             <span>{{ textos.partidos.tarjeta }}</span>
             <strong>{{ tarjetaTexto() }}</strong>
           </div>
           @if (p.golesEnContra > 0) {
             <div class="info">
-              <ion-icon name="football-outline" aria-hidden="true"></ion-icon>
               <span>{{ textos.partidos.golesEnContra }}</span>
               <strong>{{ p.golesEnContra }}</strong>
             </div>
           }
           @if (p.golesEnContra > 0 || p.atajasteTodoElPartido) {
             <div class="info">
-              <ion-icon name="football-outline" aria-hidden="true"></ion-icon>
               <span>{{ textos.partidos.atajasteTodoElPartido }}</span>
               <strong>{{ p.atajasteTodoElPartido ? textos.comun.si : textos.comun.no }}</strong>
             </div>
           }
           <div class="info">
-            <ion-icon name="football-outline" aria-hidden="true"></ion-icon>
             <span>{{ textos.partidos.tipo }}</span>
             <strong>{{ tipoTexto() }}</strong>
           </div>
           @if (p.formatoPartido) {
             <div class="info">
-              <ion-icon name="football-outline" aria-hidden="true"></ion-icon>
               <span>{{ textos.partidos.formato }}</span>
               <strong>{{ p.formatoPartido }}</strong>
             </div>
           }
           @if (p.minutosJugados > 0) {
             <div class="info">
-              <ion-icon name="timer-outline" aria-hidden="true"></ion-icon>
               <span>{{ textos.partidos.minutos }}</span>
               <strong>{{ p.minutosJugados }}</strong>
             </div>
           }
           @if (p.posicionJugada) {
             <div class="info">
-              <ion-icon name="football-outline" aria-hidden="true"></ion-icon>
               <span>{{ textos.partidos.posicion }}</span>
               <strong>{{ p.posicionJugada }}</strong>
             </div>
           }
           @if (p.condicionCancha) {
             <div class="info">
-              <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
               <span>{{ textos.partidos.condicionCancha }}</span>
               <strong>{{ p.condicionCancha }}</strong>
             </div>
           }
           @if (p.arbitraje) {
             <div class="info">
-              <ion-icon name="people-outline" aria-hidden="true"></ion-icon>
               <span>{{ textos.partidos.arbitraje }}</span>
               <strong>{{ p.arbitraje }}</strong>
             </div>
@@ -180,6 +165,7 @@
             </h2>
             <span class="clima-tag">{{ climaTexto() }}</span>
           </div>
+          @if (tieneMedicion()) {
           <div class="clima-grid">
             <div>
               <ion-icon name="thermometer-outline" aria-hidden="true"></ion-icon>
@@ -197,6 +183,7 @@
               <span>{{ textos.partidos.viento }}</span>
             </div>
           </div>
+          }
           @if (condicionTexto()) {
             <p class="clima-condicion">
               {{ textos.partidos.condicion }}: {{ condicionTexto() }}
@@ -288,7 +275,7 @@
           <ion-icon slot="start" name="copy-outline" aria-hidden="true"></ion-icon>
           {{ textos.partidos.duplicar }}
         </ion-button>
-        <ion-button color="danger" fill="outline" (click)="eliminar()">
+        <ion-button class="accion-eliminar" color="danger" fill="clear" (click)="eliminar()">
           <ion-icon slot="start" name="trash-outline" aria-hidden="true"></ion-icon>
           {{ textos.comun.eliminar }}
         </ion-button>

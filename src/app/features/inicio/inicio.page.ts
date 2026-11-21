@@ -24,7 +24,6 @@ import {
   handLeftOutline,
   medkitOutline,
   notificationsOutline,
-  trendingUpOutline,
   trophyOutline,
 } from 'ionicons/icons';
 
@@ -38,6 +37,7 @@ import {
   ResumenInicio,
 } from '../../shared/models/entidades';
 import { FechaPartidoPipe } from '../../shared/pipes/fecha-partido.pipe';
+import { NumeroPipe } from '../../shared/pipes/numero.pipe';
 import { ResultadoPartidoPipe } from '../../shared/pipes/resultado-partido.pipe';
 
 // Falta en TEXTOS (solo lectura en esta tarea): mover a TEXTOS.inicio.accesos.
@@ -70,6 +70,7 @@ const RESUMEN_VACIO: ResumenInicio = {
     RouterLink,
     FechaPartidoPipe,
     ResultadoPartidoPipe,
+    NumeroPipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -113,15 +114,7 @@ export class InicioPage {
       icono: 'trophy-outline',
       tono: 'win',
     },
-    {
-      etiqueta: TEXTOS.inicio.metricas.promedio,
-      valor: this.resumen().promedioGolesAsistencias,
-      icono: 'trending-up-outline',
-      tono: 'brand',
-    },
   ]);
-
-  readonly porcentaje = computed(() => `${this.resumen().porcentajeVictorias}%`);
   /** Clase CSS por resultado (0 sin definir, 1 victoria, 2 empate, 3 derrota). */
   readonly clasesResultado: Record<number, string> = {
     1: 'mf-pill mf-pill--win',
@@ -138,7 +131,6 @@ export class InicioPage {
       handLeftOutline,
       medkitOutline,
       notificationsOutline,
-      trendingUpOutline,
       trophyOutline,
     });
   }

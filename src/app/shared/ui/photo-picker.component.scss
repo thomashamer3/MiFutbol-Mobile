@@ -14,6 +14,14 @@ header h2 {
   font-size: 1rem;
 }
 
+/* Antes quedaba pegado al vacío: "Sin fotos0 / 3". */
+.contador {
+  display: block;
+  margin-top: 0.5rem;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .grilla {
   display: flex;
   flex-wrap: wrap;

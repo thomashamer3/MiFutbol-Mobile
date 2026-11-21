@@ -5,7 +5,7 @@
     </ion-buttons>
     <ion-title>{{ textos.camisetas.titulo }}</ion-title>
     @if (camiseta(); as c) {
-      <ion-button slot="end" [routerLink]="['/tabs/armario/camisetas', c.id, 'editar']">
+      <ion-button slot="end" fill="clear" [routerLink]="['/tabs/armario/camisetas', c.id, 'editar']">
         {{ textos.comun.editar }}
       </ion-button>
     }

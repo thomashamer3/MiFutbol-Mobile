@@ -25,7 +25,7 @@
       <ion-label>
         {{ textos.tabs.mas }}
         @if (pendientesSync() > 0) {
-          <ion-badge color="danger" aria-label="Cambios pendientes de sincronizar">
+          <ion-badge color="primary" aria-label="Cambios pendientes de sincronizar">
             {{ pendientesSync() }}
           </ion-badge>
         }

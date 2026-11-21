@@ -52,22 +52,39 @@
   line-height: 1.2;
 }
 
-.victorias {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.7rem 0.9rem;
+.indicadores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 0;
   border: 1px solid var(--mf-border);
   border-radius: var(--mf-radius-md);
   background: var(--mf-surface-2);
-  font-size: 0.85rem;
+}
+
+.indicadores div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.7rem 0.9rem;
+}
+
+.indicadores div + div {
+  border-left: 1px solid var(--mf-border);
+}
+
+.indicadores dt {
+  font-size: 0.78rem;
+  line-height: 1.2;
   color: var(--mf-text-muted);
 }
 
-.victorias strong {
+.indicadores dd {
+  margin: 0;
   font-size: 1.05rem;
+  font-weight: 800;
   color: var(--mf-brand);
+  font-variant-numeric: tabular-nums;
 }
 
 .ultimo-card {
@@ -78,8 +95,17 @@
   margin-top: 1rem;
 }
 
+.accesos {
+  gap: 0.6rem;
+}
+
 .accesos .mf-module {
   min-height: 0;
+  padding: 0.75rem;
+}
+
+.accesos .mf-module__label {
+  font-size: 0.8rem;
 }
 
 .ver-todos {
@@ -102,9 +128,19 @@
   font-size: 0.85rem;
 }
 
-.partido__rival {
+.partido__info .partido__rival {
+  margin-bottom: 0.25rem;
   font-size: 1.05rem;
   font-weight: 700;
+  line-height: 1.25;
+  color: var(--mf-text);
+}
+
+/* Texto alineado con el contenido de la tarjeta, no con el padding del botón. */
+.ver-detalle {
+  --padding-start: 0;
+  --padding-end: 0;
+  margin: 0.35rem 0 -0.35rem;
 }
 
 .partido__stats {
@@ -148,12 +184,6 @@
 
 @media (min-width: 640px) {
   .metricas {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 639px) {
-  .metrica:last-child {
-    grid-column: 1 / -1;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

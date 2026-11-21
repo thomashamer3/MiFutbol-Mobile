@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   aInputFechaHora,
   calcularDiaPartido,
+  etiquetasMes,
   desdeInputFechaHora,
   esFechaValida,
   haceDiasIso,
@@ -55,5 +56,12 @@ describe('utilidades de fechas', () => {
 
   it('devuelve sin definir para una fecha invalida', () => {
     expect(calcularDiaPartido('no-es-fecha')).toBe(0);
+  });
+});
+
+describe('etiquetasMes', () => {
+  it('muestra el mes corto y agrega el año solo si hay más de uno', () => {
+    expect(etiquetasMes(['2026-01', '2026-11'])).toEqual(['ene', 'nov']);
+    expect(etiquetasMes(['2025-12', '2026-01'])).toEqual(['dic 25', 'ene 26']);
   });
 });

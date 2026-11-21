@@ -20,12 +20,9 @@ import {
   copyOutline,
   footballOutline,
   locationOutline,
-  peopleOutline,
-  shirtOutline,
   star,
   starOutline,
   thermometerOutline,
-  timerOutline,
   trashOutline,
   waterOutline,
   speedometerOutline,
@@ -155,6 +152,15 @@ export class PartidoDetallePage {
     );
   });
 
+  /** El clima elegido a mano no trae mediciones: sin ellas no se muestran "— °C". */
+  readonly tieneMedicion = computed(() => {
+    const partido = this.partido();
+    return Boolean(
+      partido &&
+        (partido.temperaturaC !== null || partido.precipMm !== null || partido.windKmh !== null),
+    );
+  });
+
   readonly tieneRendimiento = computed(() => {
     const partido = this.partido();
     return Boolean(
@@ -186,12 +192,9 @@ export class PartidoDetallePage {
       copyOutline,
       footballOutline,
       locationOutline,
-      peopleOutline,
-      shirtOutline,
       star,
       starOutline,
       thermometerOutline,
-      timerOutline,
       trashOutline,
       waterOutline,
       speedometerOutline,

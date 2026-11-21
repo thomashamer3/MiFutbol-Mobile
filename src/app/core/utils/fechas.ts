@@ -104,3 +104,17 @@ export function siguienteFechaRecurrencia(
 
   return siguiente.toISOString();
 }
+
+const MESES_CORTOS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+/** "2026-01" → "ene"; con más de un año en el gráfico, "ene 26". */
+export function etiquetasMes(meses: string[]): string[] {
+  const variosAnios = new Set(meses.map((mes) => mes.slice(0, 4))).size > 1;
+  return meses.map((mes) => {
+    const nombre = MESES_CORTOS[Number(mes.slice(5, 7)) - 1];
+    if (!nombre) {
+      return mes;
+    }
+    return variosAnios ? `${nombre} ${mes.slice(2, 4)}` : nombre;
+  });
+}

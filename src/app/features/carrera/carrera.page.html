@@ -22,7 +22,9 @@
       <section class="bloque">
         <h2>{{ textos.carrera.perfil }}</h2>
         <p class="nombre">{{ p.nombre }}</p>
-        <p>{{ p.posicion || textos.comun.sinDatos }} · {{ p.pieHabil || textos.comun.sinDatos }}</p>
+        @if (p.posicion || p.pieHabil) {
+          <p>{{ p.posicion || textos.comun.sinDatos }} · {{ p.pieHabil || textos.comun.sinDatos }}</p>
+        }
       </section>
     }
 

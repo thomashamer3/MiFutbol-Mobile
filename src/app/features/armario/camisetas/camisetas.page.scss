@@ -32,9 +32,31 @@ ion-card {
   object-fit: cover;
 }
 
+/* Sin foto: el color de la camiseta (o el neutro) con el ícono, no un bloque vacío. */
+.color {
+  display: grid;
+  place-items: center;
+  background: var(--mf-surface-3);
+}
+
+.color__icono {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--mf-surface);
+  color: var(--mf-brand);
+  font-size: 1.35rem;
+  box-shadow: var(--mf-shadow-sm);
+}
+
 ion-card-content h2 {
   margin: 0 0 0.25rem;
   font-size: 1rem;
+  font-weight: 650;
+  color: var(--mf-text);
 }
 
 ion-card-content p {

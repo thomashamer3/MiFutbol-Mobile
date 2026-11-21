@@ -63,10 +63,16 @@
         }
       </section>
 
-      <div class="victorias">
-        <span>{{ textos.inicio.metricas.victorias }}</span>
-        <strong>{{ porcentaje() }}</strong>
-      </div>
+      <dl class="indicadores">
+        <div>
+          <dt>{{ textos.inicio.metricas.promedio }}</dt>
+          <dd>{{ resumen().promedioGolesAsistencias | numero }}</dd>
+        </div>
+        <div>
+          <dt>{{ textos.estadisticas.porcentaje }}</dt>
+          <dd>{{ resumen().porcentajeVictorias | numero: 0 }}%</dd>
+        </div>
+      </dl>
 
       <ion-card class="ultimo-card">
         <ion-card-content>
@@ -95,7 +101,7 @@
               <span><strong>{{ partido.asistencias }}</strong> {{ textos.inicio.metricas.asistencias }}</span>
             </div>
 
-            <ion-button fill="clear" [routerLink]="['/tabs/partidos', partido.id]">
+            <ion-button class="ver-detalle" fill="clear" [routerLink]="['/tabs/partidos', partido.id]">
               {{ textos.comun.verDetalle }}
             </ion-button>
           } @else {
@@ -112,7 +118,7 @@
         </ion-card-content>
       </ion-card>
 
-      <nav class="mf-grid accesos" [attr.aria-label]="textos.inicio.accesosRapidos">
+      <nav class="mf-grid mf-grid--3 accesos" [attr.aria-label]="textos.inicio.accesosRapidos">
         <a class="mf-module" routerLink="/tabs/partidos" [queryParams]="{ filtro: 'borradores' }">
           <span class="mf-icon-chip" aria-hidden="true"><ion-icon name="document-text-outline"></ion-icon></span>
           <span class="mf-module__label">{{ textos.partidos.borradores }}</span>

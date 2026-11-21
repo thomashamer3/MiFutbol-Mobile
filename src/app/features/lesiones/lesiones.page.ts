@@ -24,6 +24,7 @@ import { addOutline, bandageOutline } from 'ionicons/icons';
 import { LesionRepository } from '../../core/db/repositories/lesion.repository';
 import { TEXTOS } from '../../core/i18n/textos';
 import { Lesion } from '../../shared/models/entidades';
+import { TitleCasePipe } from '@angular/common';
 import { FechaPartidoPipe } from '../../shared/pipes/fecha-partido.pipe';
 
 @Component({
@@ -48,6 +49,7 @@ import { FechaPartidoPipe } from '../../shared/pipes/fecha-partido.pipe';
     IonIcon,
     RouterLink,
     FechaPartidoPipe,
+    TitleCasePipe,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

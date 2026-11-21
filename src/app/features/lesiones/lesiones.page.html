@@ -31,11 +31,11 @@
           <ion-icon slot="start" name="bandage-outline" aria-hidden="true"></ion-icon>
           <ion-label>
             <h2>{{ lesion.tipo }}</h2>
-            <p>{{ lesion.fecha | fechaPartido }}</p>
+            <p>{{ lesion.fecha | fechaPartido: "d 'de' MMM yyyy" }}</p>
             <p>{{ lesion.descripcion }}</p>
           </ion-label>
           <ion-badge slot="end" [color]="lesion.estado === 'Activa' ? 'warning' : 'success'">
-            {{ lesion.estado }}
+            {{ lesion.estado | titlecase }}
           </ion-badge>
         </ion-item>
       }

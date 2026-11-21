@@ -33,15 +33,31 @@
           <ion-icon slot="start" name="notifications-outline" aria-hidden="true"></ion-icon>
           <ion-label (click)="abrir(recordatorio)">
             <h2>{{ recordatorio.titulo }}</h2>
-            <p>{{ recordatorio.fechaHora | fechaPartido }}</p>
-            <p>{{ recordatorio.descripcion }}</p>
+            <p>
+              {{ recordatorio.fechaHora | fechaPartido }}
+              <span class="mf-pill mf-pill--brand">{{ recordatorio.recurrente || 'Una vez' }}</span>
+            </p>
+            @if (recordatorio.descripcion) {
+              <p>{{ recordatorio.descripcion }}</p>
+            }
           </ion-label>
-          <ion-badge slot="end" color="primary">{{ recordatorio.recurrente || 'Una vez' }}</ion-badge>
-          <ion-button slot="end" size="small" fill="clear" (click)="completar(recordatorio)">
-            {{ textos.comun.aceptar }}
+          <!-- Solo íconos: con tres controles de texto al final el título quedaba en una palabra por línea. -->
+          <ion-button
+            slot="end"
+            fill="clear"
+            [attr.aria-label]="textos.recordatorios.completar"
+            (click)="completar(recordatorio)"
+          >
+            <ion-icon slot="icon-only" name="checkmark-done-outline"></ion-icon>
           </ion-button>
-          <ion-button slot="end" size="small" color="danger" fill="clear" (click)="eliminar(recordatorio)">
-            {{ textos.comun.eliminar }}
+          <ion-button
+            slot="end"
+            color="danger"
+            fill="clear"
+            [attr.aria-label]="textos.comun.eliminar"
+            (click)="eliminar(recordatorio)"
+          >
+            <ion-icon slot="icon-only" name="trash-outline"></ion-icon>
           </ion-button>
         </ion-item>
       }

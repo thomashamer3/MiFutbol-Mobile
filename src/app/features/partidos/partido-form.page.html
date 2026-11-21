@@ -445,12 +445,15 @@
 </ion-content>
 
 <ion-footer>
-  <ion-toolbar class="acciones">
-    <ion-button fill="outline" [disabled]="guardando() || faltanRequisitos()" (click)="guardarBorrador()">
-      {{ textos.partidos.guardarBorrador }}
-    </ion-button>
-    <ion-button [disabled]="guardando() || faltanRequisitos()" (click)="guardarFinal()">
-      {{ textos.partidos.guardar }}
-    </ion-button>
+  <ion-toolbar>
+    <!-- La grilla va en un div: en ion-toolbar los hijos se proyectan a su propio flex y quedaban apilados. -->
+    <div class="acciones">
+      <ion-button fill="outline" [disabled]="guardando() || faltanRequisitos()" (click)="guardarBorrador()">
+        {{ textos.partidos.guardarBorrador }}
+      </ion-button>
+      <ion-button [disabled]="guardando() || faltanRequisitos()" (click)="guardarFinal()">
+        {{ textos.partidos.guardar }}
+      </ion-button>
+    </div>
   </ion-toolbar>
 </ion-footer>
