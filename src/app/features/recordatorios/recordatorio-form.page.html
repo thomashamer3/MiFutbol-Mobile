@@ -1,0 +1,67 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/mas/recordatorios" text="Recordatorios"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ esEdicion() ? textos.recordatorios.editar : textos.recordatorios.nuevo }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (cargando()) {
+    <div class="mf-spinner"><ion-spinner></ion-spinner></div>
+  } @else {
+    <form [formGroup]="form">
+      <ion-input
+        formControlName="titulo"
+        [label]="textos.recordatorios.tituloCampo"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+      <ion-textarea
+        formControlName="descripcion"
+        [label]="textos.recordatorios.descripcion"
+        labelPlacement="floating"
+        fill="outline"
+        [autoGrow]="true"
+      ></ion-textarea>
+      <ion-input
+        formControlName="fechaHora"
+        type="datetime-local"
+        [label]="textos.recordatorios.fechaHora"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+      <ion-input
+        formControlName="tematica"
+        [label]="textos.recordatorios.tematica"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+      <ion-select
+        formControlName="recurrente"
+        [label]="textos.recordatorios.recurrente"
+        labelPlacement="floating"
+        fill="outline"
+      >
+        <ion-select-option value="">{{ textos.recordatorios.ninguna }}</ion-select-option>
+        <ion-select-option value="semanal">{{ textos.recordatorios.semanal }}</ion-select-option>
+        <ion-select-option value="mensual">{{ textos.recordatorios.mensual }}</ion-select-option>
+      </ion-select>
+    </form>
+
+    @if (recordatorio()) {
+      <ion-button color="danger" fill="outline" expand="block" (click)="eliminar()">
+        {{ textos.comun.eliminar }}
+      </ion-button>
+    }
+  }
+</ion-content>
+
+<ion-footer>
+  <ion-toolbar>
+    <ion-button expand="block" [disabled]="guardando()" (click)="guardar()">
+      {{ textos.comun.guardar }}
+    </ion-button>
+  </ion-toolbar>
+</ion-footer>

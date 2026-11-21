@@ -1,0 +1,193 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/mas/canchas" text="Canchas"></ion-back-button>
+    </ion-buttons>
+    <ion-title>
+      {{ esEdicion() ? textos.canchas.editar : textos.canchas.nueva }}
+    </ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (cargando()) {
+    <div class="centrado"><ion-spinner></ion-spinner></div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="guardar()">
+      <section class="mf-form-section">
+        <h2>{{ textos.canchas.datos }}</h2>
+        <ion-input
+          formControlName="nombre"
+          [label]="textos.canchas.nombre"
+          labelPlacement="floating"
+          fill="outline"
+        ></ion-input>
+        @if (form.controls.nombre.touched && form.controls.nombre.invalid) {
+          <ion-note color="danger">{{ textos.canchas.nombreRequerido }}</ion-note>
+        }
+
+        <ion-input
+          formControlName="direccion"
+          [label]="textos.canchas.direccion"
+          labelPlacement="floating"
+          fill="outline"
+        ></ion-input>
+
+        <ion-input
+          formControlName="localidad"
+          [label]="textos.canchas.localidad"
+          labelPlacement="floating"
+          fill="outline"
+        ></ion-input>
+
+        <ion-input
+          formControlName="telefono"
+          type="tel"
+          [label]="textos.canchas.telefono"
+          labelPlacement="floating"
+          fill="outline"
+        ></ion-input>
+      </section>
+
+      <section class="mf-form-section">
+        <h2>{{ textos.canchas.ubicacion }}</h2>
+        <ion-button
+          expand="block"
+          fill="outline"
+          [disabled]="ubicacionCargando()"
+          (click)="usarUbicacion()"
+        >
+          {{ textos.canchas.usarUbicacion }}
+        </ion-button>
+        @if (latitud() !== null && longitud() !== null) {
+          <p class="coordenadas">
+            {{ textos.canchas.coordenadas }}: {{ latitud() }}, {{ longitud() }}
+          </p>
+        }
+      </section>
+
+      <section class="mf-form-section">
+        <h2>{{ textos.canchas.caracteristicas }}</h2>
+        <ion-select
+          formControlName="tipoCancha"
+          [label]="textos.canchas.tipo"
+          labelPlacement="floating"
+          fill="outline"
+        >
+          <ion-select-option value="">Sin definir</ion-select-option>
+          <ion-select-option value="Fútbol 5">Fútbol 5</ion-select-option>
+          <ion-select-option value="Fútbol 7">Fútbol 7</ion-select-option>
+          <ion-select-option value="Fútbol 8">Fútbol 8</ion-select-option>
+          <ion-select-option value="Fútbol 11">Fútbol 11</ion-select-option>
+          <ion-select-option value="Otro">Otro</ion-select-option>
+        </ion-select>
+
+        <ion-select
+          formControlName="superficie"
+          [label]="textos.canchas.superficie"
+          labelPlacement="floating"
+          fill="outline"
+        >
+          <ion-select-option value="">Sin definir</ion-select-option>
+          <ion-select-option value="Césped natural">Césped natural</ion-select-option>
+          <ion-select-option value="Césped sintético">Césped sintético</ion-select-option>
+          <ion-select-option value="Cemento">Cemento</ion-select-option>
+          <ion-select-option value="Tierra">Tierra</ion-select-option>
+          <ion-select-option value="Otro">Otro</ion-select-option>
+        </ion-select>
+
+        <ion-select
+          formControlName="techadaEstado"
+          [label]="textos.canchas.techada"
+          labelPlacement="floating"
+          fill="outline"
+        >
+          <ion-select-option value="NO SE">No sé</ion-select-option>
+          <ion-select-option value="Sí">Sí</ion-select-option>
+          <ion-select-option value="No">No</ion-select-option>
+          <ion-select-option value="Parcial">Parcial</ion-select-option>
+        </ion-select>
+
+        <ion-input
+          formControlName="cantidadCanchas"
+          type="number"
+          inputmode="numeric"
+          [label]="textos.canchas.cantidadCanchas"
+          labelPlacement="floating"
+          fill="outline"
+        ></ion-input>
+      </section>
+
+      <section class="mf-form-section">
+        <h2>{{ textos.canchas.preciosHorarios }}</h2>
+        <ion-input
+          formControlName="precioDia"
+          type="number"
+          inputmode="decimal"
+          [label]="textos.canchas.precioDia"
+          labelPlacement="floating"
+          fill="outline"
+        ></ion-input>
+
+        <ion-input
+          formControlName="precioNoche"
+          type="number"
+          inputmode="decimal"
+          [label]="textos.canchas.precioNoche"
+          labelPlacement="floating"
+          fill="outline"
+        ></ion-input>
+
+        <div class="fila">
+          <ion-input
+            formControlName="horarioApertura"
+            type="time"
+            [label]="textos.canchas.apertura"
+            labelPlacement="floating"
+            fill="outline"
+          ></ion-input>
+          <ion-input
+            formControlName="horarioCierre"
+            type="time"
+            [label]="textos.canchas.cierre"
+            labelPlacement="floating"
+            fill="outline"
+          ></ion-input>
+        </div>
+      </section>
+
+      <section class="mf-form-section">
+        <h2>{{ textos.canchas.servicios }}</h2>
+        <div class="servicios-grid">
+          <ion-checkbox formControlName="tieneIluminacion">{{ textos.canchas.iluminacion }}</ion-checkbox>
+          <ion-checkbox formControlName="tieneVestuarios">{{ textos.canchas.vestuarios }}</ion-checkbox>
+          <ion-checkbox formControlName="tieneDuchas">{{ textos.canchas.duchas }}</ion-checkbox>
+          <ion-checkbox formControlName="tieneBuffet">{{ textos.canchas.buffet }}</ion-checkbox>
+          <ion-checkbox formControlName="tieneEstacionamiento">
+            {{ textos.canchas.estacionamiento }}
+          </ion-checkbox>
+          <ion-checkbox formControlName="tieneGrabacion">{{ textos.canchas.grabacion }}</ion-checkbox>
+        </div>
+      </section>
+
+      <section class="mf-form-section">
+        <h2>{{ textos.canchas.descripcionTitulo }}</h2>
+        <ion-input
+          formControlName="descripcion"
+          [label]="textos.canchas.descripcion"
+          labelPlacement="floating"
+          fill="outline"
+        ></ion-input>
+        <ion-checkbox formControlName="activa">{{ textos.canchas.activa }}</ion-checkbox>
+      </section>
+    </form>
+  }
+</ion-content>
+
+<ion-footer>
+  <ion-toolbar>
+    <ion-button expand="block" [disabled]="guardando()" (click)="guardar()">
+      {{ textos.comun.guardar }}
+    </ion-button>
+  </ion-toolbar>
+</ion-footer>

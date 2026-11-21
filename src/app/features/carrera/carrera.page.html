@@ -1,0 +1,58 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/mas"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ textos.carrera.titulo }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (cargando()) {
+    <div class="mf-spinner"><ion-spinner></ion-spinner></div>
+  } @else if (error()) {
+    <div class="mf-empty">
+      <ion-note color="danger">{{ error() }}</ion-note>
+      <ion-button fill="clear" (click)="cargar()">{{ textos.comun.reintentar }}</ion-button>
+    </div>
+  } @else {
+    <p class="detalle">{{ textos.carrera.detalle }}</p>
+
+    @if (perfil(); as p) {
+      <section class="bloque">
+        <h2>{{ textos.carrera.perfil }}</h2>
+        <p class="nombre">{{ p.nombre }}</p>
+        <p>{{ p.posicion || textos.comun.sinDatos }} · {{ p.pieHabil || textos.comun.sinDatos }}</p>
+      </section>
+    }
+
+    @if (resumen(); as r) {
+      <section class="bloque">
+        <h2>{{ textos.carrera.hitos }}</h2>
+        <p>{{ textos.carrera.primerPartido }}: {{ r.partidos >= 1 ? textos.logros.desbloqueado : textos.logros.bloqueado }}</p>
+        <p>{{ textos.carrera.cienGoles }}: {{ r.goles >= 100 ? textos.logros.desbloqueado : r.goles + ' / 100' }}</p>
+        <p>{{ textos.carrera.diezVictoria }}: {{ r.victorias >= 10 ? textos.logros.desbloqueado : r.victorias + ' / 10' }}</p>
+      </section>
+    }
+
+    <section class="bloque">
+      <h2>{{ textos.carrera.timeline }}</h2>
+      @if (timeline().length === 0) {
+        <ion-note>{{ textos.carrera.sinPartidos }}</ion-note>
+      } @else {
+        <ion-list class="mf-list">
+          @for (partido of timeline(); track partido.id) {
+            <ion-item>
+              <ion-label>
+                <h3>{{ partido.rivalNombre || partido.canchaNombre }}</h3>
+                <p>{{ partido.fechaHora | fechaPartido }}</p>
+              </ion-label>
+              <ion-note slot="end">{{ partido.resultado | resultadoPartido }}</ion-note>
+            </ion-item>
+          }
+        </ion-list>
+      }
+    </section>
+  }
+</ion-content>
+

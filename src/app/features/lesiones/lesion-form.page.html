@@ -1,0 +1,75 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/mas/lesiones" text="Lesiones"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ textos.lesiones.titulo }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (cargando()) {
+    <div class="mf-spinner"><ion-spinner></ion-spinner></div>
+  } @else {
+    <form [formGroup]="form">
+      <ion-input
+        formControlName="tipo"
+        [label]="textos.lesiones.tipo"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+      <ion-textarea
+        formControlName="descripcion"
+        [label]="textos.lesiones.descripcion"
+        labelPlacement="floating"
+        fill="outline"
+        [autoGrow]="true"
+      ></ion-textarea>
+      <ion-input
+        formControlName="fecha"
+        type="date"
+        [label]="textos.lesiones.fecha"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+      <ion-select
+        formControlName="camisetaId"
+        [label]="textos.lesiones.camiseta"
+        labelPlacement="floating"
+        fill="outline"
+      >
+        <ion-select-option [value]="0">{{ textos.comun.sinDatos }}</ion-select-option>
+        @for (camiseta of camisetas(); track camiseta.id) {
+          <ion-select-option [value]="camiseta.id">{{ camiseta.nombre }}</ion-select-option>
+        }
+      </ion-select>
+      <ion-select
+        formControlName="estado"
+        [label]="textos.lesiones.estado"
+        labelPlacement="floating"
+        fill="outline"
+      >
+        <ion-select-option value="Activa">{{ textos.lesiones.activa }}</ion-select-option>
+        <ion-select-option value="Recuperada">{{ textos.lesiones.recuperada }}</ion-select-option>
+      </ion-select>
+      <ion-input
+        formControlName="recordatorioFecha"
+        type="date"
+        [label]="textos.lesiones.recordatorio"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+      <ion-note class="detalle">{{ textos.lesiones.recordatorioDetalle }}</ion-note>
+    </form>
+
+    <ion-button expand="block" [disabled]="guardando()" (click)="guardar()">
+      {{ textos.comun.guardar }}
+    </ion-button>
+    @if (lesion()) {
+      <ion-button color="danger" fill="outline" expand="block" (click)="eliminar()">
+        {{ textos.comun.eliminar }}
+      </ion-button>
+    }
+  }
+</ion-content>
+

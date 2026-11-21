@@ -1,0 +1,456 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/partidos" text="Partidos"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ esEdicion() ? textos.partidos.editar : textos.partidos.nuevo }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (cargando()) {
+    <div class="centrado"><ion-spinner></ion-spinner></div>
+  } @else if (faltanRequisitos()) {
+    <section class="prerequisito">
+      <h2>{{ textos.partidos.prerequisitoTitulo }}</h2>
+      <p>{{ textos.partidos.prerequisitoMensaje }}</p>
+      <ion-button
+        expand="block"
+        routerLink="/tabs/mas/canchas/nueva"
+        [queryParams]="{ volver: urlVolver() }"
+      >
+        {{ textos.partidos.crearCancha }}
+      </ion-button>
+      <ion-button
+        expand="block"
+        fill="outline"
+        routerLink="/tabs/armario/camisetas/nueva"
+        [queryParams]="{ volver: urlVolver() }"
+      >
+        {{ textos.partidos.crearCamiseta }}
+      </ion-button>
+    </section>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="guardarFinal()">
+      <h2>{{ textos.partidos.paso1 }}</h2>
+
+      <ion-select
+        formControlName="canchaId"
+        [label]="textos.partidos.cancha"
+        labelPlacement="floating"
+        fill="outline"
+      >
+        <ion-select-option [value]="0">{{ textos.partidos.seleccionarCancha }}</ion-select-option>
+        @for (cancha of canchas(); track cancha.id) {
+          <ion-select-option [value]="cancha.id">{{ cancha.nombre }}</ion-select-option>
+        }
+      </ion-select>
+      @if (form.controls.canchaId.touched && form.controls.canchaId.invalid) {
+        <ion-note color="danger">{{ textos.partidos.canchaRequerida }}</ion-note>
+      }
+
+      <ion-select
+        formControlName="camisetaId"
+        [label]="textos.partidos.camiseta"
+        labelPlacement="floating"
+        fill="outline"
+      >
+        <ion-select-option [value]="0">{{ textos.partidos.seleccionarCamiseta }}</ion-select-option>
+        @for (camiseta of camisetas(); track camiseta.id) {
+          <ion-select-option [value]="camiseta.id">{{ camiseta.nombre }}</ion-select-option>
+        }
+      </ion-select>
+      @if (form.controls.camisetaId.touched && form.controls.camisetaId.invalid) {
+        <ion-note color="danger">{{ textos.partidos.camisetaRequerida }}</ion-note>
+      }
+
+      <ion-select
+        formControlName="botinId"
+        [label]="textos.partidos.botin"
+        labelPlacement="floating"
+        fill="outline"
+      >
+        <ion-select-option [value]="0">{{ textos.partidos.sinBotin }}</ion-select-option>
+        @for (botin of botines(); track botin.id) {
+          <ion-select-option [value]="botin.id">{{ botin.nombre }}</ion-select-option>
+        }
+      </ion-select>
+
+      <ion-select
+        formControlName="equipoId"
+        [label]="textos.partidos.equipo"
+        labelPlacement="floating"
+        fill="outline"
+      >
+        <ion-select-option [value]="0">{{ textos.partidos.sinEquipo }}</ion-select-option>
+        @for (equipo of equipos(); track equipo.id) {
+          <ion-select-option [value]="equipo.id">{{ equipo.nombre }}</ion-select-option>
+        }
+      </ion-select>
+
+      <ion-input
+        formControlName="fechaHora"
+        type="datetime-local"
+        [label]="textos.partidos.fecha"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+      <ion-note class="dia">{{ textos.partidos.dia }}: {{ diaTexto() }}</ion-note>
+
+      <div class="fila">
+        <ion-input
+          formControlName="goles"
+          (ionFocus)="seleccionarTodo($event)"
+          type="number"
+          inputmode="numeric"
+          [label]="textos.partidos.goles"
+          labelPlacement="floating"
+          fill="outline"
+        ></ion-input>
+        <ion-input
+          formControlName="asistencias"
+          (ionFocus)="seleccionarTodo($event)"
+          type="number"
+          inputmode="numeric"
+          [label]="textos.partidos.asistencias"
+          labelPlacement="floating"
+          fill="outline"
+        ></ion-input>
+      </div>
+
+      <ion-select
+        formControlName="tipoPartido"
+        [label]="textos.partidos.tipo"
+        labelPlacement="floating"
+        fill="outline"
+        (ionChange)="actualizarTipo($event.detail.value)"
+      >
+        <ion-select-option [value]="1">{{ textos.partidos.amistoso }}</ion-select-option>
+        <ion-select-option [value]="2">{{ textos.partidos.torneoModalidad }}</ion-select-option>
+        <ion-select-option [value]="3">{{ textos.partidos.entrenamiento }}</ion-select-option>
+      </ion-select>
+
+      @if (mostrarRival()) {
+        <ion-input
+          formControlName="rivalNombre"
+          [label]="textos.partidos.rival"
+          labelPlacement="floating"
+          fill="outline"
+        ></ion-input>
+        @if (form.controls.rivalNombre.touched && form.controls.rivalNombre.invalid) {
+          <ion-note color="danger">{{ textos.partidos.rivalRequerido }}</ion-note>
+        }
+      }
+
+      @if (mostrarGolesEquipoRival()) {
+        <div class="fila">
+          <ion-input
+            formControlName="golesEquipo"
+            (ionFocus)="seleccionarTodo($event)"
+            type="number"
+            inputmode="numeric"
+            min="0"
+            step="1"
+            [label]="textos.partidos.golesEquipo"
+            labelPlacement="floating"
+            fill="outline"
+          ></ion-input>
+          <ion-input
+            formControlName="golesRival"
+            (ionFocus)="seleccionarTodo($event)"
+            type="number"
+            inputmode="numeric"
+            min="0"
+            step="1"
+            [label]="textos.partidos.golesRival"
+            labelPlacement="floating"
+            fill="outline"
+          ></ion-input>
+        </div>
+        <ion-note class="dia">
+          {{ textos.partidos.resultado }}: {{ resultadoTexto() }} ·
+          {{ textos.partidos.diferenciaGol }}: {{ diferenciaTexto() }}
+        </ion-note>
+      }
+
+      @if (mostrarDiferenciaManual()) {
+        <ion-select
+          formControlName="resultado"
+          [label]="textos.partidos.resultado"
+          labelPlacement="floating"
+          fill="outline"
+        >
+          <ion-select-option [value]="0">{{ textos.partidos.sinResultado }}</ion-select-option>
+          <ion-select-option [value]="1">{{ textos.partidos.victoria }}</ion-select-option>
+          <ion-select-option [value]="2">{{ textos.partidos.empate }}</ion-select-option>
+          <ion-select-option [value]="3">{{ textos.partidos.derrota }}</ion-select-option>
+        </ion-select>
+        @if (form.controls.resultado.touched && form.controls.resultado.invalid) {
+          <ion-note color="danger">{{ textos.partidos.resultadoRequerido }}</ion-note>
+        }
+
+        <ion-input
+          formControlName="diferenciaGol"
+          (ionFocus)="seleccionarTodo($event)"
+          type="number"
+          inputmode="numeric"
+          min="0"
+          step="1"
+          [label]="textos.partidos.diferenciaGol"
+          labelPlacement="floating"
+          fill="outline"
+        ></ion-input>
+        <ion-note class="dia">
+          {{ textos.partidos.diferenciaGol }}: {{ diferenciaTexto() }}
+        </ion-note>
+      }
+
+      <ion-input
+        formControlName="precio"
+        (ionFocus)="seleccionarTodo($event)"
+        type="number"
+        inputmode="decimal"
+        [label]="textos.partidos.precio"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+
+      <h2>{{ textos.partidos.paso2 }}</h2>
+
+      <ion-accordion-group [multiple]="true">
+        <ion-accordion value="detalle">
+          <ion-item slot="header">
+            <ion-label>{{ textos.partidos.informacion }}</ion-label>
+          </ion-item>
+          <div slot="content" class="seccion">
+            <ion-textarea
+              formControlName="comentarioPersonal"
+              [label]="textos.partidos.comentario"
+              labelPlacement="floating"
+              fill="outline"
+              [autoGrow]="true"
+            ></ion-textarea>
+
+            <ion-input
+              formControlName="tags"
+              [label]="textos.partidos.tags"
+              labelPlacement="floating"
+              fill="outline"
+            ></ion-input>
+
+            <ion-textarea
+              formControlName="golesDetalle"
+              [label]="textos.partidos.golesDetalle"
+              labelPlacement="floating"
+              fill="outline"
+              [autoGrow]="true"
+            ></ion-textarea>
+
+            <ion-textarea
+              formControlName="asistenciasDetalle"
+              [label]="textos.partidos.asistenciasDetalle"
+              labelPlacement="floating"
+              fill="outline"
+              [autoGrow]="true"
+            ></ion-textarea>
+
+            <ion-select
+              formControlName="estadoCancha"
+              [label]="textos.partidos.estadoCancha"
+              labelPlacement="floating"
+              fill="outline"
+            >
+              <ion-select-option [value]="0">{{ textos.partidos.estadoCanchaSinDefinir }}</ion-select-option>
+              <ion-select-option [value]="1">{{ textos.partidos.estadoCanchaExcelente }}</ion-select-option>
+              <ion-select-option [value]="2">{{ textos.partidos.estadoCanchaBuena }}</ion-select-option>
+              <ion-select-option [value]="3">{{ textos.partidos.estadoCanchaRegular }}</ion-select-option>
+              <ion-select-option [value]="4">{{ textos.partidos.estadoCanchaMala }}</ion-select-option>
+              <ion-select-option [value]="5">{{ textos.partidos.estadoCanchaPesima }}</ion-select-option>
+            </ion-select>
+
+            <ion-select
+              formControlName="formatoPartido"
+              [label]="textos.partidos.formato"
+              labelPlacement="floating"
+              fill="outline"
+            >
+              <ion-select-option value="">{{ textos.partidos.formatoSinDefinir }}</ion-select-option>
+              <ion-select-option value="Futbol 5">Futbol 5</ion-select-option>
+              <ion-select-option value="Futbol 7">Futbol 7</ion-select-option>
+              <ion-select-option value="Futbol 8">Futbol 8</ion-select-option>
+              <ion-select-option value="Futbol 11">Futbol 11</ion-select-option>
+            </ion-select>
+
+            <ion-select
+              formControlName="tarjeta"
+              [label]="textos.partidos.tarjeta"
+              labelPlacement="floating"
+              fill="outline"
+            >
+              <ion-select-option [value]="1">{{ textos.partidos.tarjetaNo }}</ion-select-option>
+              <ion-select-option [value]="2">{{ textos.partidos.tarjetaAmarilla }}</ion-select-option>
+              <ion-select-option [value]="3">{{ textos.partidos.tarjetaRoja }}</ion-select-option>
+            </ion-select>
+
+            <ion-toggle [checked]="jugueArquero()" (ionChange)="cambiarArquero($event.detail.checked)">
+              {{ textos.partidos.jugueArquero }}
+            </ion-toggle>
+
+            @if (jugueArquero()) {
+              <ion-input
+                formControlName="golesEnContra"
+                (ionFocus)="seleccionarTodo($event)"
+                type="number"
+                inputmode="numeric"
+                min="0"
+                [label]="textos.partidos.golesEnContra"
+                labelPlacement="floating"
+                fill="outline"
+              ></ion-input>
+
+              <ion-toggle formControlName="atajasteTodoElPartido">
+                {{ textos.partidos.atajasteTodoElPartido }}
+              </ion-toggle>
+            }
+          </div>
+        </ion-accordion>
+
+        <ion-accordion value="rendimiento">
+          <ion-item slot="header">
+            <ion-label>{{ textos.partidos.rendimiento }}</ion-label>
+          </ion-item>
+          <div slot="content" class="seccion">
+            <ion-range
+              formControlName="rendimientoGeneral"
+              [label]="textos.partidos.rendimiento"
+              labelPlacement="stacked"
+              [min]="1"
+              [max]="10"
+              [step]="1"
+              [snaps]="true"
+              [ticks]="true"
+              [pin]="true"
+            ></ion-range>
+            @if (form.controls.rendimientoGeneral.touched && form.controls.rendimientoGeneral.invalid) {
+              <ion-note color="danger">{{ textos.partidos.escala1a10 }}</ion-note>
+            }
+
+            <ion-range
+              formControlName="cansancio"
+              [label]="textos.partidos.cansancio"
+              labelPlacement="stacked"
+              [min]="1"
+              [max]="10"
+              [step]="1"
+              [snaps]="true"
+              [ticks]="true"
+              [pin]="true"
+            ></ion-range>
+            @if (form.controls.cansancio.touched && form.controls.cansancio.invalid) {
+              <ion-note color="danger">{{ textos.partidos.escala1a10 }}</ion-note>
+            }
+
+            <ion-range
+              formControlName="estadoAnimo"
+              [label]="textos.partidos.animo"
+              labelPlacement="stacked"
+              [min]="1"
+              [max]="10"
+              [step]="1"
+              [snaps]="true"
+              [ticks]="true"
+              [pin]="true"
+            ></ion-range>
+            @if (form.controls.estadoAnimo.touched && form.controls.estadoAnimo.invalid) {
+              <ion-note color="danger">{{ textos.partidos.escala1a10 }}</ion-note>
+            }
+
+            <ion-input
+              formControlName="loMejor"
+              [label]="textos.partidos.loMejor"
+              labelPlacement="floating"
+              fill="outline"
+            ></ion-input>
+
+            <ion-input
+              formControlName="queMejorar"
+              [label]="textos.partidos.queMejorar"
+              labelPlacement="floating"
+              fill="outline"
+            ></ion-input>
+          </div>
+        </ion-accordion>
+
+        <ion-accordion value="clima">
+          <ion-item slot="header">
+            <ion-label>{{ textos.partidos.clima }}</ion-label>
+          </ion-item>
+          <div slot="content" class="seccion">
+            <ion-select
+              formControlName="clima"
+              [label]="textos.partidos.climaPercibido"
+              labelPlacement="floating"
+              fill="outline"
+            >
+              <ion-select-option [value]="0">{{ textos.partidos.climaAutomaticoOpcion }}</ion-select-option>
+              @for (clima of climas; track clima.valor) {
+                <ion-select-option [value]="clima.valor">{{ clima.texto }}</ion-select-option>
+              }
+            </ion-select>
+
+            <section class="clima">
+              <label class="etiqueta">{{ textos.partidos.climaAutomatico }}</label>
+              <ion-button
+                size="small"
+                fill="outline"
+                [disabled]="climaCargando()"
+                (click)="obtenerClima(true)"
+              >
+                {{ textos.partidos.actualizarClima }}
+              </ion-button>
+              @if (climaObtenido(); as clima) {
+                <div class="clima__datos">
+                  <span>
+                    <strong>{{ clima.temperaturaC ?? '—' }} °C</strong>
+                    {{ textos.partidos.temperatura }}
+                  </span>
+                  <span>
+                    <strong>{{ clima.apparentTempC ?? '—' }} °C</strong>
+                    {{ textos.partidos.sensacion }}
+                  </span>
+                  <span>
+                    <strong>{{ clima.precipMm ?? 0 }} mm</strong>
+                    {{ textos.partidos.lluvia }}
+                  </span>
+                  <span>
+                    <strong>{{ clima.windKmh ?? 0 }} km/h</strong>
+                    {{ textos.partidos.viento }}
+                  </span>
+                  @if (condicionClima()) {
+                    <span>
+                      <strong>{{ condicionClima() }}</strong>
+                      {{ textos.partidos.condicion }}
+                    </span>
+                  }
+                </div>
+              } @else {
+                <ion-note>{{ textos.partidos.climaPendiente }}</ion-note>
+              }
+            </section>
+          </div>
+        </ion-accordion>
+      </ion-accordion-group>
+    </form>
+  }
+</ion-content>
+
+<ion-footer>
+  <ion-toolbar class="acciones">
+    <ion-button fill="outline" [disabled]="guardando() || faltanRequisitos()" (click)="guardarBorrador()">
+      {{ textos.partidos.guardarBorrador }}
+    </ion-button>
+    <ion-button [disabled]="guardando() || faltanRequisitos()" (click)="guardarFinal()">
+      {{ textos.partidos.guardar }}
+    </ion-button>
+  </ion-toolbar>
+</ion-footer>

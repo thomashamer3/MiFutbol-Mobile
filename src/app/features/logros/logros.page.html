@@ -1,0 +1,42 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/mas"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ textos.logros.titulo }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <p class="detalle">{{ textos.logros.detalle }}</p>
+
+  @if (cargando()) {
+    <div class="mf-spinner"><ion-spinner></ion-spinner></div>
+  } @else if (error()) {
+    <div class="mf-empty">
+      <ion-note color="danger">{{ error() }}</ion-note>
+      <ion-button fill="clear" (click)="cargar()">{{ textos.comun.reintentar }}</ion-button>
+    </div>
+  } @else {
+    <ion-list class="mf-list">
+      @for (logro of logros(); track logro.titulo) {
+        <ion-item>
+          <ion-icon
+            slot="start"
+            [name]="logro.desbloqueado ? 'checkmark-circle-outline' : 'ellipse-outline'"
+            [color]="logro.desbloqueado ? 'success' : 'medium'"
+            aria-hidden="true"
+          ></ion-icon>
+          <ion-label>
+            <h2>{{ logro.titulo }}</h2>
+            <p>{{ logro.detalle }}</p>
+          </ion-label>
+          <ion-note slot="end" [color]="logro.desbloqueado ? 'success' : 'medium'">
+            {{ logro.desbloqueado ? textos.logros.desbloqueado : textos.logros.bloqueado }}
+          </ion-note>
+        </ion-item>
+      }
+    </ion-list>
+  }
+</ion-content>
+

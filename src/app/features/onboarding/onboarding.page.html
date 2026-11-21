@@ -1,0 +1,45 @@
+<ion-content>
+  <div class="mf-page onboarding">
+    <section class="mf-hero onboarding__hero">
+      <div class="mf-hero__body">
+        <div class="mf-hero__row">
+          <img
+            class="mf-logo"
+            src="assets/icon/mifutbol-logo.png"
+            alt="MiFutbolMobile"
+            width="52"
+            height="52"
+            decoding="async"
+          />
+          <div>
+            <h1 class="mf-hero__title">{{ textos.onboarding.titulo }}</h1>
+            <p class="mf-hero__subtitle">{{ textos.onboarding.detalle }}</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="mf-form-section">
+      <h2>{{ textos.onboarding.perfilTitulo }}</h2>
+      <p class="detalle">{{ textos.onboarding.perfilDetalle }}</p>
+      <form [formGroup]="perfilForm" (ngSubmit)="comenzar()">
+        <ion-input
+          formControlName="nombre"
+          [label]="textos.onboarding.nombre"
+          labelPlacement="floating"
+          fill="outline"
+          autocomplete="name"
+        ></ion-input>
+        @if (perfilForm.controls.nombre.touched && perfilForm.controls.nombre.invalid) {
+          <ion-note color="danger">{{ textos.onboarding.nombreError }}</ion-note>
+        }
+      </form>
+    </section>
+
+    <div class="acciones">
+      <ion-button expand="block" class="mf-cta" (click)="comenzar()" [disabled]="guardando()">
+        {{ textos.onboarding.comenzar }}
+      </ion-button>
+    </div>
+  </div>
+</ion-content>

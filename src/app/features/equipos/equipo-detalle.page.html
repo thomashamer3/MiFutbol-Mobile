@@ -1,0 +1,49 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/mas/equipos" text="Equipos"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ textos.equipos.detalle }}</ion-title>
+    @if (equipo(); as e) {
+      <ion-button slot="end" [routerLink]="['/tabs/mas/equipos', e.id, 'editar']">
+        {{ textos.comun.editar }}
+      </ion-button>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (cargando()) {
+    <div class="centrado"><ion-spinner></ion-spinner></div>
+  } @else if (error()) {
+    <div class="centrado"><ion-note color="danger">{{ error() }}</ion-note></div>
+  } @else if (equipo(); as e) {
+    <section class="encabezado">
+      <h1>{{ e.nombre }}</h1>
+      <ion-badge [color]="e.activa ? 'success' : 'medium'">
+        {{ e.activa ? textos.equipos.activo : textos.equipos.inactivo }}
+      </ion-badge>
+    </section>
+
+    <section class="bloque">
+      <h2>{{ textos.equipos.tipo }}</h2>
+      <p>{{ e.tipo === 1 ? textos.equipos.fijo : textos.equipos.ocasional }}</p>
+      <h2>{{ textos.equipos.formato }}</h2>
+      <p>F{{ e.tipoFutbol }}</p>
+    </section>
+
+    <section class="acciones">
+      <ion-toggle [checked]="e.activa" (ionChange)="cambiarActivo($event.detail.checked)">
+        {{ textos.equipos.activo }}
+      </ion-toggle>
+      <ion-button color="danger" fill="outline" (click)="eliminar()">
+        {{ textos.comun.eliminar }}
+      </ion-button>
+    </section>
+    @defer (on viewport) {
+      <app-photo-picker [entidadTipo]="'equipo'" [entidadId]="e.id" [maximo]="1" />
+    } @placeholder {
+      <div></div>
+    }
+  }
+</ion-content>

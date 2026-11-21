@@ -1,0 +1,66 @@
+.partido-item {
+  --padding-start: 0.75rem;
+  --inner-padding-end: 0.75rem;
+  --min-height: 96px;
+}
+
+.marcador {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  min-height: 58px;
+  margin-right: 0.75rem;
+  border-radius: var(--mf-radius-sm);
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  background: var(--mf-draw-soft);
+  color: var(--mf-draw);
+  flex: none;
+  text-align: center;
+  line-height: 1.1;
+  padding: 0.15rem;
+}
+
+.marcador--1 {
+  background: var(--mf-win-soft);
+  color: var(--mf-win);
+}
+
+.marcador--2 {
+  background: var(--mf-draw-soft);
+  color: var(--mf-draw);
+}
+
+.marcador--3 {
+  background: var(--mf-loss-soft);
+  color: var(--mf-loss);
+}
+
+ion-thumbnail {
+  --size: 54px;
+  --border-radius: var(--mf-radius-sm);
+  margin-right: 0.75rem;
+  overflow: hidden;
+}
+
+.numeros {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.15rem;
+  font-size: 0.75rem;
+  color: var(--mf-text-muted);
+}
+
+.numeros strong {
+  color: var(--mf-text);
+}
+
+h2 ion-icon {
+  margin-left: 0.25rem;
+  color: var(--mf-accent);
+  vertical-align: -0.1em;
+}

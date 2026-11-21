@@ -1,14 +1,3 @@
-/*
- * App Global CSS
- * ----------------------------------------------------------------------------
- * Put style rules here that you want to apply globally. These styles are for
- * the entire app and not just one component. Additionally, this file can be
- * used as an entry point to import other CSS/Sass files to be included in the
- * output CSS.
- * For more information on global stylesheets, visit the documentation:
- * https://ionicframework.com/docs/layout/global-stylesheets
- */
-
 /* Core CSS required for Ionic components to work properly */
 @import "@ionic/angular/css/core.css";
 
@@ -18,20 +7,679 @@
 @import "@ionic/angular/css/typography.css";
 @import "@ionic/angular/css/display.css";
 
-/* Optional CSS utils that can be commented out */
+/* Optional CSS utils */
 @import "@ionic/angular/css/padding.css";
 @import "@ionic/angular/css/float-elements.css";
 @import "@ionic/angular/css/text-alignment.css";
 @import "@ionic/angular/css/text-transformation.css";
 @import "@ionic/angular/css/flex-utils.css";
 
-/**
- * Ionic Dark Mode
- * -----------------------------------------------------
- * For more info, please see:
- * https://ionicframework.com/docs/theming/dark-mode
- */
+/* Modo oscuro de Ionic (se sobreescribe en variables.scss) */
+@import '@ionic/angular/css/palettes/dark.class.css';
 
-/* @import "@ionic/angular/css/palettes/dark.always.css"; */
-/* @import "@ionic/angular/css/palettes/dark.class.css"; */
-@import '@ionic/angular/css/palettes/dark.system.css';
+/* ==========================================================================
+   MiFutbolMobile - sistema visual compartido
+   Reglas livianas: sin fuentes externas, sin backdrop-filter ni animaciones
+   infinitas. Las transiciones se limitan a color/fondo de 150 ms.
+   ========================================================================== */
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background: var(--mf-bg);
+  color: var(--mf-text);
+}
+
+body {
+  font-family: var(--ion-font-family);
+  -webkit-tap-highlight-color: transparent;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  color: var(--mf-text);
+  letter-spacing: -0.01em;
+}
+
+img {
+  content-visibility: auto;
+}
+
+/* --- Cabeceras ----------------------------------------------------------- */
+
+ion-toolbar {
+  --background: var(--mf-bg);
+  --border-width: 0;
+  --min-height: 56px;
+}
+
+ion-header {
+  box-shadow: none;
+}
+
+ion-header::after {
+  display: none;
+}
+
+ion-title {
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: var(--mf-text);
+}
+
+ion-back-button {
+  --color: var(--mf-text);
+}
+
+/* --- Contenido y secciones ---------------------------------------------- */
+
+ion-content {
+  --background: var(--mf-bg);
+}
+
+.mf-page {
+  padding: 1rem 1rem calc(1.5rem + env(safe-area-inset-bottom));
+}
+
+.mf-section {
+  margin: 0 0 1.25rem;
+}
+
+.mf-section__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0 0 0.65rem;
+}
+
+.mf-section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.65rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--mf-text);
+}
+
+.mf-section-title ion-icon {
+  color: var(--mf-brand);
+  font-size: 1.1rem;
+}
+
+.mf-muted {
+  color: var(--mf-text-muted);
+}
+
+.mf-accent-text {
+  color: var(--mf-brand);
+}
+
+.mf-divider {
+  height: 1px;
+  margin: 1rem 0;
+  background: var(--mf-border);
+}
+
+/* --- Superficies --------------------------------------------------------- */
+
+ion-card,
+.mf-card {
+  margin: 0;
+  border: 1px solid var(--mf-border);
+  border-radius: var(--mf-radius-lg);
+  background: var(--mf-surface);
+  box-shadow: var(--mf-shadow-sm);
+}
+
+ion-card-content {
+  padding: 1rem;
+}
+
+.mf-card--flat {
+  box-shadow: none;
+}
+
+.mf-card--brand {
+  border: 0;
+  background: var(--mf-gradient-brand);
+  color: #ffffff;
+  box-shadow: var(--mf-shadow-brand);
+}
+
+.mf-card--brand h2,
+.mf-card--brand h3,
+.mf-card--brand p,
+.mf-card--brand span {
+  color: #ffffff;
+}
+
+/* --- Hero / cabecera destacada ------------------------------------------ */
+
+.mf-hero {
+  position: relative;
+  overflow: hidden;
+  padding: 1.15rem;
+  border-radius: var(--mf-radius-xl);
+  background: var(--mf-gradient-brand);
+  color: #ffffff;
+  box-shadow: var(--mf-shadow-brand);
+}
+
+.mf-hero::after {
+  content: "";
+  position: absolute;
+  right: -42px;
+  bottom: -58px;
+  width: 172px;
+  height: 172px;
+  border: 18px solid rgba(255, 255, 255, 0.09);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.mf-hero__row {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.mf-hero__title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.mf-hero__subtitle {
+  margin: 0.2rem 0 0;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.mf-hero__body {
+  position: relative;
+  z-index: 1;
+}
+
+.mf-logo {
+  display: block;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #ffffff;
+  object-fit: contain;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+}
+
+.mf-logo--sm {
+  width: 36px;
+  height: 36px;
+}
+
+.mf-logo--lg {
+  width: 96px;
+  height: 96px;
+}
+
+/* --- Grid de módulos / estadísticas -------------------------------------- */
+
+.mf-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.mf-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (min-width: 640px) {
+  .mf-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .mf-grid--stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* --- Módulos con icono (pantalla Más / Armario) -------------------------- */
+
+.mf-module {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.55rem;
+  min-height: 96px;
+  padding: 0.9rem;
+  border: 1px solid var(--mf-border);
+  border-radius: var(--mf-radius-lg);
+  background: var(--mf-surface);
+  box-shadow: var(--mf-shadow-sm);
+  color: var(--mf-text);
+  text-align: left;
+  text-decoration: none;
+  transition: transform 150ms ease, border-color 150ms ease;
+}
+
+.mf-module:active {
+  transform: scale(0.985);
+}
+
+.mf-module__label {
+  font-size: 0.88rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.mf-module__detail {
+  font-size: 0.75rem;
+  color: var(--mf-text-soft);
+  line-height: 1.25;
+}
+
+.mf-icon-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 0.85rem;
+  background: var(--mf-brand-soft);
+  color: var(--mf-brand);
+  font-size: 1.2rem;
+  flex: none;
+}
+
+.mf-icon-chip--accent {
+  background: var(--mf-accent-soft);
+  color: #a87208;
+}
+
+.mf-icon-chip--sky {
+  background: var(--mf-sky-soft);
+  color: var(--mf-sky);
+}
+
+.mf-icon-chip--win {
+  background: var(--mf-win-soft);
+  color: var(--mf-win);
+}
+
+.mf-icon-chip--loss {
+  background: var(--mf-loss-soft);
+  color: var(--mf-loss);
+}
+
+html.dark .mf-icon-chip--accent {
+  color: var(--mf-accent);
+}
+
+/* --- Estadísticas -------------------------------------------------------- */
+
+.mf-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.85rem;
+  border: 1px solid var(--mf-border);
+  border-radius: var(--mf-radius-md);
+  background: var(--mf-surface);
+  box-shadow: var(--mf-shadow-sm);
+}
+
+.mf-stat__valor {
+  font-size: 1.55rem;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--mf-brand);
+  font-variant-numeric: tabular-nums;
+}
+
+.mf-stat__etiqueta {
+  font-size: 0.75rem;
+  color: var(--mf-text-muted);
+  line-height: 1.2;
+}
+
+.mf-stat--accent .mf-stat__valor {
+  color: #b07808;
+}
+
+html.dark .mf-stat--accent .mf-stat__valor {
+  color: var(--mf-accent);
+}
+
+/* --- Listas y filas ------------------------------------------------------ */
+
+ion-list {
+  --ion-item-background: transparent;
+  background: transparent;
+  padding: 0;
+}
+
+ion-list.mf-list {
+  border: 1px solid var(--mf-border);
+  border-radius: var(--mf-radius-lg);
+  background: var(--mf-surface);
+  overflow: hidden;
+}
+
+ion-item {
+  --background: transparent;
+  --border-color: var(--mf-border);
+  --min-height: 56px;
+  --padding-start: 0.9rem;
+  --inner-padding-end: 0.9rem;
+  --color: var(--mf-text);
+}
+
+ion-item ion-label h2 {
+  font-size: 0.95rem;
+  font-weight: 650;
+}
+
+ion-item ion-label p {
+  color: var(--mf-text-muted);
+}
+
+/* --- Badges y pills ------------------------------------------------------ */
+
+ion-badge {
+  --padding-start: 0.55rem;
+  --padding-end: 0.55rem;
+  --padding-top: 0.22rem;
+  --padding-bottom: 0.22rem;
+  border-radius: 999px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.mf-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.mf-pill--win {
+  background: var(--mf-win-soft);
+  color: var(--mf-win);
+}
+
+.mf-pill--draw {
+  background: var(--mf-draw-soft);
+  color: var(--mf-draw);
+}
+
+.mf-pill--loss {
+  background: var(--mf-loss-soft);
+  color: var(--mf-loss);
+}
+
+.mf-pill--brand {
+  background: var(--mf-brand-soft);
+  color: var(--mf-brand);
+}
+
+/* --- Botones ------------------------------------------------------------- */
+
+ion-button {
+  --border-radius: var(--mf-radius-sm);
+  --box-shadow: none;
+  min-height: 44px;
+  font-weight: 650;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+ion-button[expand="block"] {
+  --border-radius: var(--mf-radius-md);
+}
+
+ion-button[fill="solid"]:not([color]) {
+  --background: var(--mf-brand);
+  --background-hover: var(--mf-brand-deep);
+  --color: #ffffff;
+}
+
+.mf-cta {
+  --background: var(--mf-gradient-brand);
+  --color: #ffffff;
+  --box-shadow: var(--mf-shadow-brand);
+  font-weight: 700;
+}
+
+ion-fab-button {
+  --background: var(--mf-gradient-brand);
+  --color: #ffffff;
+  --box-shadow: var(--mf-shadow-brand);
+}
+
+/* --- Formularios --------------------------------------------------------- */
+
+ion-input,
+ion-textarea,
+ion-select {
+  --background: var(--mf-surface);
+  --border-radius: var(--mf-radius-sm);
+  --padding-start: 0.9rem;
+  --padding-end: 0.9rem;
+}
+
+ion-item.item-has-focus {
+  --border-color: var(--mf-brand);
+}
+
+.mf-form-section {
+  margin: 0 0 1rem;
+  padding: 0.9rem;
+  border: 1px solid var(--mf-border);
+  border-radius: var(--mf-radius-lg);
+  background: var(--mf-surface);
+}
+
+.mf-form-section > h2,
+.mf-form-section > h3 {
+  margin: 0 0 0.6rem;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+/* --- Búsqueda y segmentos ------------------------------------------------ */
+
+ion-searchbar {
+  --background: var(--mf-surface);
+  --border-radius: var(--mf-radius-sm);
+  --box-shadow: none;
+  --placeholder-color: var(--mf-text-soft);
+  --icon-color: var(--mf-text-soft);
+  --color: var(--mf-text);
+  padding: 0.25rem 0.75rem;
+}
+
+ion-segment {
+  --background: var(--mf-surface-2);
+  --indicator-color: var(--mf-brand);
+  --color: var(--mf-text-muted);
+  --color-checked: #ffffff;
+  border-radius: var(--mf-radius-sm);
+  padding: 0.2rem;
+}
+
+html.dark ion-segment {
+  --color-checked: #0e1a09;
+}
+
+ion-segment-button {
+  --border-radius: 0.6rem;
+  --indicator-height: 100%;
+  --padding-start: 0.4rem;
+  --padding-end: 0.4rem;
+  min-height: 44px;
+  min-width: 0;
+  font-weight: 650;
+  /* Sin mayúsculas ni tracking: con 4 opciones a 360px "Favoritos"/"Borradores" se cortaban. */
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+/* --- Estados vacíos y carga --------------------------------------------- */
+
+.mf-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 45vh;
+  padding: 2rem 1rem;
+  text-align: center;
+}
+
+.mf-empty__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 64px;
+  height: 64px;
+  margin-bottom: 0.35rem;
+  border-radius: 50%;
+  background: var(--mf-brand-soft);
+  color: var(--mf-brand);
+  font-size: 1.8rem;
+}
+
+.mf-empty h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.mf-empty p {
+  max-width: 32ch;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--mf-text-muted);
+}
+
+.mf-spinner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40vh;
+}
+
+ion-spinner {
+  color: var(--mf-brand);
+}
+
+/* El FAB fijo no tapa el último elemento: reserva su alto (56px) + márgenes.
+   Se repite con .ion-padding/.ion-no-padding porque esas utilidades ganan en especificidad. */
+ion-content:has(> ion-fab),
+ion-content.ion-padding:has(> ion-fab),
+ion-content.ion-no-padding:has(> ion-fab) {
+  --padding-bottom: 88px;
+}
+
+ion-note {
+  color: var(--mf-text-muted);
+}
+
+ion-progress-bar {
+  --background: var(--mf-surface-3);
+  --progress-background: var(--mf-brand);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+/* --- Accesibilidad ------------------------------------------------------- */
+
+:focus-visible {
+  outline: 2px solid var(--mf-brand);
+  outline-offset: 2px;
+}
+
+ion-button,
+ion-tab-button,
+ion-item[button],
+ion-fab-button {
+  min-height: 44px;
+}
+
+ion-icon[aria-hidden="true"] {
+  pointer-events: none;
+}
+
+.mf-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* --- Compatibilidad: .vacio/.centrado solo quedan para páginas aún no migradas a
+   .mf-empty/.mf-spinner (partidos, estadísticas, inicio, calendario, detalles). */
+
+.vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-height: 45vh;
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.vacio h2 {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.vacio p {
+  max-width: 32ch;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--mf-text-muted);
+}
+
+.centrado {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 40vh;
+}
+
+.detalle {
+  color: var(--mf-text-muted);
+}

@@ -1,0 +1,102 @@
+.fotos {
+  margin-top: 1.5rem;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+header h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.grilla {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.foto {
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border-radius: 0.75rem;
+  overflow: hidden;
+  background: var(--ion-color-step-100);
+}
+
+.foto__ver {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.foto ion-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.foto__expandir {
+  position: absolute;
+  left: 0.35rem;
+  bottom: 0.35rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 0.95rem;
+}
+
+.foto ion-button {
+  position: absolute;
+  top: 0;
+  right: 0;
+  --padding-start: 0;
+  --padding-end: 0;
+}
+
+ion-modal.visor {
+  --background: #000;
+}
+
+.visor__contenido {
+  --background: #000;
+}
+
+.visor__centro {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 60vh;
+}
+
+.visor__imagen {
+  display: block;
+  width: 100%;
+  max-height: calc(100vh - 140px);
+  margin: 0 auto;
+  object-fit: contain;
+}
+
+.visor__pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  background: #000;
+}
+
+.visor__contador {
+  color: #fff;
+  font-size: 0.85rem;
+}

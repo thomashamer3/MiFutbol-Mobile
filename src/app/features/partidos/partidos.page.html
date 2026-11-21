@@ -1,0 +1,99 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>{{ textos.partidos.titulo }}</ion-title>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-searchbar
+      [placeholder]="textos.partidos.buscar"
+      [attr.aria-label]="textos.partidos.buscar"
+      [debounce]="0"
+      (ionInput)="buscar($event.detail.value ?? '')"
+    ></ion-searchbar>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-segment [value]="filtro()" (ionChange)="elegirFiltro($event.detail.value)">
+      <ion-segment-button value="todos">
+        <ion-label>{{ textos.partidos.todos }}</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="favoritos">
+        <ion-label>{{ textos.partidos.favoritos }}</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="torneo">
+        <ion-label>{{ textos.partidos.torneo }}</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="borradores">
+        <ion-label>{{ textos.partidos.borradores }}</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-no-padding">
+  <ion-refresher slot="fixed" (ionRefresh)="refrescar($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  @if (cargando()) {
+    <div class="mf-spinner"><ion-spinner></ion-spinner></div>
+  } @else if (error()) {
+    <div class="mf-empty">
+      <ion-note color="danger">{{ error() }}</ion-note>
+      <ion-button fill="clear" (click)="recargar()">{{ textos.comun.reintentar }}</ion-button>
+    </div>
+  } @else if (partidos().length === 0) {
+    <div class="mf-empty">
+      <span class="mf-empty__icon" aria-hidden="true">
+        <ion-icon name="football-outline"></ion-icon>
+      </span>
+      <h2>{{ textos.partidos.vacio }}</h2>
+      <p>{{ textos.partidos.vacioDetalle }}</p>
+      <ion-button routerLink="/tabs/partidos/nuevo">{{ textos.partidos.nuevo }}</ion-button>
+    </div>
+  } @else {
+    <ion-list>
+      @for (partido of partidos(); track partido.uuid) {
+        <ion-item button class="partido-item" [routerLink]="['/tabs/partidos', partido.id]">
+          @if (thumbs()[partido.id]) {
+            <ion-thumbnail slot="start">
+              <ion-img [src]="thumbs()[partido.id]" [alt]="partido.canchaNombre"></ion-img>
+            </ion-thumbnail>
+          }
+          <div [class]="'marcador marcador--' + partido.resultado">
+            {{ partido.resultado | resultadoPartido }}
+          </div>
+          <ion-label>
+            <h2>
+              {{ partido.rivalNombre || partido.canchaNombre || textos.partidos.sinCancha }}
+              @if (partido.favorito) {
+                <ion-icon name="star" [attr.aria-label]="textos.comun.favorito"></ion-icon>
+              }
+            </h2>
+            <p>{{ partido.fechaHora | fechaPartido }}</p>
+            <p>
+              {{ partido.canchaNombre || textos.partidos.sinCancha }} ·
+              {{ partido.camisetaNombre || textos.partidos.sinCamiseta }}
+            </p>
+          </ion-label>
+          <div slot="end" class="numeros">
+            <span><strong>{{ partido.goles }}</strong> G</span>
+            <span><strong>{{ partido.asistencias }}</strong> A</span>
+            @if (partido.estado === 'borrador') {
+              <ion-badge color="warning">{{ textos.partidos.borrador }}</ion-badge>
+            }
+          </div>
+        </ion-item>
+      }
+    </ion-list>
+
+    <ion-infinite-scroll [disabled]="!hayMas()" (ionInfinite)="cargarMasScroll($event)">
+      <ion-infinite-scroll-content [loadingText]="textos.comun.cargando"></ion-infinite-scroll-content>
+    </ion-infinite-scroll>
+  }
+
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button routerLink="/tabs/partidos/nuevo" [attr.aria-label]="textos.partidos.nuevo">
+      <ion-icon name="add-outline"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+</ion-content>
+

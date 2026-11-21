@@ -1,0 +1,90 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-segment value="botines" (ionChange)="cambiarSeccion($event.detail.value)">
+      <ion-segment-button value="camisetas">
+        <ion-label>{{ textos.armario.camisetas }}</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="botines">
+        <ion-label>{{ textos.armario.botines }}</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+    <ion-buttons slot="end">
+      <ion-button
+        [color]="incluirInactivos() ? 'primary' : 'medium'"
+        [attr.aria-label]="textos.botines.mostrarInactivos"
+        [attr.aria-pressed]="incluirInactivos()"
+        (click)="alternarInactivos()"
+      >
+        <ion-icon slot="icon-only" [name]="incluirInactivos() ? 'eye-outline' : 'eye-off-outline'"></ion-icon>
+      </ion-button>
+      <ion-button [attr.aria-label]="textos.botines.sortear" (click)="sortear()">
+        <ion-icon slot="icon-only" name="shuffle-outline"></ion-icon>
+      </ion-button>
+      <ion-button [attr.aria-label]="textos.botines.reiniciarSorteo" (click)="reiniciarSorteo()">
+        <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-searchbar
+      [placeholder]="textos.botines.buscar"
+      [attr.aria-label]="textos.botines.buscar"
+      [debounce]="250"
+      (ionInput)="buscar($event.detail.value ?? '')"
+    ></ion-searchbar>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  @if (cargando()) {
+    <div class="mf-spinner"><ion-spinner></ion-spinner></div>
+  } @else if (error()) {
+    <div class="mf-empty">
+      <ion-note color="danger">{{ error() }}</ion-note>
+      <ion-button fill="clear" (click)="cargar()">{{ textos.comun.reintentar }}</ion-button>
+    </div>
+  } @else if (botines().length === 0) {
+    <div class="mf-empty">
+      <span class="mf-empty__icon" aria-hidden="true">
+        <ion-icon name="footsteps-outline"></ion-icon>
+      </span>
+      <h2>{{ textos.botines.vacio }}</h2>
+      <p>{{ textos.botines.vacioDetalle }}</p>
+      <ion-button routerLink="/tabs/armario/botines/nuevo">
+        {{ textos.botines.nuevo }}
+      </ion-button>
+    </div>
+  } @else {
+    <ion-list>
+      @for (botin of botines(); track botin.id) {
+        <ion-item button (click)="abrir(botin)">
+          @if (thumbs()[botin.id]) {
+            <ion-thumbnail slot="start">
+              <ion-img [src]="thumbs()[botin.id]" [alt]="botin.nombre"></ion-img>
+            </ion-thumbnail>
+          } @else {
+            <ion-icon slot="start" name="football-outline" aria-hidden="true"></ion-icon>
+          }
+          <ion-label>
+            <h2>{{ botin.nombre }}</h2>
+            <p>{{ botin.marca || botin.modelo || textos.comun.sinDatos }}</p>
+          </ion-label>
+          <div slot="end" class="badges">
+            @if (botin.predeterminado) {
+              <ion-badge color="primary">{{ textos.botines.predeterminado }}</ion-badge>
+            }
+            @if (!botin.activa) {
+              <ion-badge color="medium">{{ textos.botines.inactivo }}</ion-badge>
+            }
+          </div>
+        </ion-item>
+      }
+    </ion-list>
+  }
+
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button routerLink="/tabs/armario/botines/nuevo" [attr.aria-label]="textos.botines.nuevo">
+      <ion-icon name="add-outline"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+</ion-content>

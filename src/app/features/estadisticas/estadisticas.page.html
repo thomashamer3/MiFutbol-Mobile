@@ -1,0 +1,209 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>{{ textos.estadisticas.titulo }}</ion-title>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-segment [value]="seccion()" (ionChange)="cambiarSeccion($event.detail.value)">
+      <ion-segment-button value="resumen">
+        {{ textos.estadisticas.resumen }}
+      </ion-segment-button>
+      <ion-segment-button value="camisetas">
+        {{ textos.estadisticas.camisetas }}
+      </ion-segment-button>
+      <ion-segment-button value="canchas">
+        {{ textos.estadisticas.canchas }}
+      </ion-segment-button>
+      <ion-segment-button value="records">
+        {{ textos.estadisticas.records }}
+      </ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="refrescar($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="mf-page">
+    @if (cargando()) {
+      <div class="mf-spinner"><ion-spinner></ion-spinner></div>
+    } @else if (error()) {
+      <div class="mf-empty">
+        <ion-note color="danger">{{ error() }}</ion-note>
+        <ion-button fill="clear" (click)="cargar()">{{ textos.comun.reintentar }}</ion-button>
+      </div>
+    } @else if (!hayDatos()) {
+      <div class="mf-empty">
+        <span class="mf-empty__icon" aria-hidden="true">
+          <ion-icon name="stats-chart-outline"></ion-icon>
+        </span>
+        <h2>{{ textos.estadisticas.vacio }}</h2>
+        <p>{{ textos.estadisticas.vacioDetalle }}</p>
+      </div>
+    } @else {
+      <!-- [hidden] en vez de @switch: el gráfico no se destruye al cambiar de segmento. -->
+      <div [hidden]="seccion() !== 'resumen'">
+        @if (resumen(); as r) {
+          <section class="grid" aria-label="Resumen de estadísticas">
+            <app-stat-card [valor]="r.partidos" [etiqueta]="textos.estadisticas.partidos" />
+            <app-stat-card [valor]="r.goles" [etiqueta]="textos.estadisticas.goles" [acento]="true" />
+            <app-stat-card [valor]="r.asistencias" [etiqueta]="textos.estadisticas.asistencias" />
+            <app-stat-card [valor]="r.victorias" [etiqueta]="textos.estadisticas.victorias" />
+            <app-stat-card [valor]="r.empates" [etiqueta]="textos.estadisticas.empates" />
+            <app-stat-card [valor]="r.derrotas" [etiqueta]="textos.estadisticas.derrotas" />
+            <app-stat-card
+              [valor]="r.promedioGolesAsistencias"
+              [etiqueta]="textos.estadisticas.promedio"
+            />
+            <app-stat-card
+              [valor]="r.porcentajeVictorias + '%'"
+              [etiqueta]="textos.estadisticas.porcentaje"
+            />
+            <app-stat-card
+              [valor]="r.rendimientoPromedio + '/10'"
+              [etiqueta]="textos.estadisticas.rendimiento"
+            />
+            <app-stat-card [valor]="r.mejorRacha" [etiqueta]="textos.estadisticas.mejorRacha" />
+          </section>
+
+          <section class="grafico mf-card">
+            <h2 class="mf-section-title">
+              <ion-icon name="stats-chart-outline" aria-hidden="true"></ion-icon>
+              {{ textos.estadisticas.porMes }}
+            </h2>
+            @if (porMes().length > 0) {
+              @defer (on viewport) {
+                <app-bar-chart [datos]="chartData()" [opciones]="chartOptions" />
+              } @placeholder {
+                <div class="grafico__placeholder" aria-hidden="true"></div>
+              } @loading (minimum 200ms) {
+                <div class="grafico__placeholder" aria-hidden="true">
+                  <ion-spinner></ion-spinner>
+                </div>
+              }
+            } @else {
+              <ion-note>{{ textos.estadisticas.sinDatos }}</ion-note>
+            }
+          </section>
+        }
+      </div>
+
+      @switch (seccion()) {
+        @case ('camisetas') {
+          <ion-list class="mf-list">
+            @for (item of camisetas(); track item.id) {
+              <ion-item>
+                <ion-label>
+                  <h2>{{ item.nombre }}</h2>
+                  <p>
+                    {{ item.partidos }} {{ textos.estadisticas.partidosJugados }} ·
+                    {{ item.goles }} G · {{ item.asistencias }} A ·
+                    {{ item.victorias }} V
+                  </p>
+                </ion-label>
+                <ion-note slot="end">{{ item.promedio }}</ion-note>
+              </ion-item>
+            } @empty {
+              <ion-item><ion-label>{{ textos.estadisticas.sinDatos }}</ion-label></ion-item>
+            }
+          </ion-list>
+        }
+        @case ('canchas') {
+          <ion-list class="mf-list">
+            @for (item of canchas(); track item.id) {
+              <ion-item>
+                <ion-label>
+                  <h2>{{ item.nombre }}</h2>
+                  <p>
+                    {{ item.partidos }} {{ textos.estadisticas.partidosJugados }} ·
+                    {{ item.goles }} G · {{ item.asistencias }} A ·
+                    {{ item.victorias }} V
+                  </p>
+                </ion-label>
+                <ion-note slot="end">{{ item.promedio }}</ion-note>
+              </ion-item>
+            } @empty {
+              <ion-item><ion-label>{{ textos.estadisticas.sinDatos }}</ion-label></ion-item>
+            }
+          </ion-list>
+        }
+        @case ('records') {
+          @if (records(); as r) {
+            <section class="bloque mf-card">
+              <h2>{{ textos.estadisticas.mejorRacha }}</h2>
+              <p class="racha">{{ r.mejorRacha }}</p>
+              <p class="racha__detalle">{{ textos.estadisticas.mejorRachaDetalle }}</p>
+            </section>
+
+            <section class="bloque">
+              <h2 class="mf-section-title">{{ textos.estadisticas.topGoles }}</h2>
+              <ion-list class="mf-list">
+                @for (item of r.topGoles; track item.id) {
+                  <ion-item>
+                    <ion-label>
+                      <h2>{{ item.rival || item.cancha || textos.comun.sinDatos }}</h2>
+                      <p>
+                        {{ item.fechaHora | fechaPartido }}
+                        @if (item.rival && item.cancha) {
+                          · {{ item.cancha }}
+                        }
+                      </p>
+                    </ion-label>
+                    <ion-note slot="end">{{ item.valor }} G</ion-note>
+                  </ion-item>
+                } @empty {
+                  <ion-item><ion-label>{{ textos.estadisticas.sinDatos }}</ion-label></ion-item>
+                }
+              </ion-list>
+            </section>
+
+            <section class="bloque">
+              <h2 class="mf-section-title">{{ textos.estadisticas.topAsistencias }}</h2>
+              <ion-list class="mf-list">
+                @for (item of r.topAsistencias; track item.id) {
+                  <ion-item>
+                    <ion-label>
+                      <h2>{{ item.rival || item.cancha || textos.comun.sinDatos }}</h2>
+                      <p>
+                        {{ item.fechaHora | fechaPartido }}
+                        @if (item.rival && item.cancha) {
+                          · {{ item.cancha }}
+                        }
+                      </p>
+                    </ion-label>
+                    <ion-note slot="end">{{ item.valor }} A</ion-note>
+                  </ion-item>
+                } @empty {
+                  <ion-item><ion-label>{{ textos.estadisticas.sinDatos }}</ion-label></ion-item>
+                }
+              </ion-list>
+            </section>
+
+            <section class="bloque">
+              <h2 class="mf-section-title">{{ textos.estadisticas.topRendimiento }}</h2>
+              <ion-list class="mf-list">
+                @for (item of r.topRendimiento; track item.id) {
+                  <ion-item>
+                    <ion-label>
+                      <h2>{{ item.rival || item.cancha || textos.comun.sinDatos }}</h2>
+                      <p>
+                        {{ item.fechaHora | fechaPartido }}
+                        @if (item.rival && item.cancha) {
+                          · {{ item.cancha }}
+                        }
+                      </p>
+                    </ion-label>
+                    <ion-note slot="end">{{ item.valor }}/10</ion-note>
+                  </ion-item>
+                } @empty {
+                  <ion-item><ion-label>{{ textos.estadisticas.sinDatos }}</ion-label></ion-item>
+                }
+              </ion-list>
+            </section>
+          }
+        }
+      }
+    }
+  </div>
+</ion-content>

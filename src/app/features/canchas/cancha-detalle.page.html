@@ -1,0 +1,108 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/mas/canchas" text="Canchas"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ textos.canchas.detalle }}</ion-title>
+    @if (cancha(); as c) {
+      <ion-button slot="end" [routerLink]="['/tabs/mas/canchas', c.id, 'editar']">
+        {{ textos.comun.editar }}
+      </ion-button>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (cargando()) {
+    <div class="centrado"><ion-spinner></ion-spinner></div>
+  } @else if (error()) {
+    <div class="centrado"><ion-note color="danger">{{ error() }}</ion-note></div>
+  } @else if (cancha(); as c) {
+    <section class="encabezado">
+      <div>
+        <h1>{{ c.nombre }}</h1>
+        <p>{{ c.localidad || c.direccion || textos.comun.sinDatos }}</p>
+      </div>
+      <ion-badge [color]="c.activa ? 'success' : 'medium'">
+        {{ c.activa ? textos.canchas.activa : textos.canchas.inactiva }}
+      </ion-badge>
+    </section>
+
+    <section class="bloque">
+      <h2>{{ textos.canchas.direccion }}</h2>
+      <p>{{ c.direccion || textos.comun.sinDatos }}</p>
+      @if (c.telefono) {
+        <p>{{ c.telefono }}</p>
+      }
+      @if (c.latitud !== null && c.longitud !== null) {
+        <ion-button fill="outline" size="small" (click)="abrirMapa()">
+          {{ textos.canchas.abrirMapa }}
+        </ion-button>
+      }
+    </section>
+
+    <section class="bloque">
+      <h2>{{ textos.canchas.servicios }}</h2>
+      <div class="chips">
+        @if (c.tieneIluminacion) {
+          <ion-chip>{{ textos.canchas.iluminacion }}</ion-chip>
+        }
+        @if (c.tieneVestuarios) {
+          <ion-chip>{{ textos.canchas.vestuarios }}</ion-chip>
+        }
+        @if (c.tieneDuchas) {
+          <ion-chip>{{ textos.canchas.duchas }}</ion-chip>
+        }
+        @if (c.tieneBuffet) {
+          <ion-chip>{{ textos.canchas.buffet }}</ion-chip>
+        }
+        @if (c.tieneEstacionamiento) {
+          <ion-chip>{{ textos.canchas.estacionamiento }}</ion-chip>
+        }
+        @if (c.tieneGrabacion) {
+          <ion-chip>{{ textos.canchas.grabacion }}</ion-chip>
+        }
+      </div>
+      @if (
+        !c.tieneIluminacion &&
+        !c.tieneVestuarios &&
+        !c.tieneDuchas &&
+        !c.tieneBuffet &&
+        !c.tieneEstacionamiento &&
+        !c.tieneGrabacion
+      ) {
+        <p>{{ textos.comun.sinDatos }}</p>
+      }
+    </section>
+
+    <section class="bloque">
+      <h2>{{ textos.canchas.precioDia }}</h2>
+      <p>{{ c.precioHoraDiaCentavos | dinero }}</p>
+      <h2>{{ textos.canchas.precioNoche }}</h2>
+      <p>{{ c.precioHoraNocheCentavos | dinero }}</p>
+      <h2>{{ textos.canchas.apertura }}</h2>
+      <p>{{ horario() }}</p>
+    </section>
+
+    @if (c.descripcion) {
+      <section class="bloque">
+        <h2>{{ textos.canchas.descripcion }}</h2>
+        <p>{{ c.descripcion }}</p>
+      </section>
+    }
+
+    <section class="bloque acciones">
+      <ion-toggle [checked]="c.activa" (ionChange)="cambiarActiva($event.detail.checked)">
+        {{ textos.canchas.activa }}
+      </ion-toggle>
+      <ion-button color="danger" fill="outline" (click)="eliminar()">
+        {{ textos.comun.eliminar }}
+      </ion-button>
+    </section>
+    @defer (on viewport) {
+      <app-photo-picker [entidadTipo]="'cancha'" [entidadId]="c.id" [maximo]="1" />
+    } @placeholder {
+      <div></div>
+    }
+  }
+</ion-content>

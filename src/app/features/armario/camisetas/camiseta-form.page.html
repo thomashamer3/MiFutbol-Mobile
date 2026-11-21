@@ -1,0 +1,130 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/armario/camisetas" text="Camisetas"></ion-back-button>
+    </ion-buttons>
+    <ion-title>
+      {{ esEdicion() ? textos.camisetas.editar : textos.camisetas.nueva }}
+    </ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (cargando()) {
+    <div class="centrado"><ion-spinner></ion-spinner></div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="guardar()">
+      <ion-input
+        formControlName="nombre"
+        [label]="textos.camisetas.nombre"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+      @if (form.controls.nombre.touched && form.controls.nombre.invalid) {
+        <ion-note color="danger">{{ textos.camisetas.nombreRequerido }}</ion-note>
+      }
+
+      <ion-input
+        formControlName="colorPrincipal"
+        [label]="textos.camisetas.colorPrincipal"
+        labelPlacement="floating"
+        fill="outline"
+        placeholder="#1E88E5"
+      ></ion-input>
+
+      <ion-input
+        formControlName="colorSecundario"
+        [label]="textos.camisetas.colorSecundario"
+        labelPlacement="floating"
+        fill="outline"
+        placeholder="#FFFFFF"
+      ></ion-input>
+
+      <ion-input
+        formControlName="marca"
+        [label]="textos.camisetas.marca"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+
+      <ion-input
+        formControlName="modelo"
+        [label]="textos.camisetas.modelo"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+
+      <ion-input
+        formControlName="temporada"
+        [label]="textos.camisetas.temporada"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+
+      <ion-input
+        formControlName="estadoFisico"
+        [label]="textos.camisetas.estadoFisico"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+
+      <ion-input
+        formControlName="fechaCompra"
+        type="date"
+        [label]="textos.camisetas.fechaCompra"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+
+      <ion-input
+        formControlName="costo"
+        type="number"
+        inputmode="decimal"
+        [label]="textos.camisetas.costo"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+
+      <ion-input
+        formControlName="proveedor"
+        [label]="textos.camisetas.proveedor"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+
+      <ion-checkbox formControlName="fueRegalo">{{ textos.camisetas.fueRegalo }}</ion-checkbox>
+
+      @if (form.controls.fueRegalo.value) {
+        <ion-input
+          formControlName="regaloDe"
+          [label]="textos.camisetas.regaloDe"
+          labelPlacement="floating"
+          fill="outline"
+        ></ion-input>
+      }
+
+      <ion-input
+        formControlName="observaciones"
+        [label]="textos.camisetas.observaciones"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+
+      <ion-checkbox formControlName="activa">{{ textos.camisetas.activa }}</ion-checkbox>
+    </form>
+
+    @if (esEdicion()) {
+      <app-photo-picker [entidadTipo]="'camiseta'" [entidadId]="camisetaId()" [maximo]="2" />
+    } @else {
+      <p class="mf-muted">{{ textos.camisetas.fotosNota }}</p>
+    }
+  }
+</ion-content>
+
+<ion-footer>
+  <ion-toolbar>
+    <ion-button expand="block" [disabled]="guardando()" (click)="guardar()">
+      {{ textos.comun.guardar }}
+    </ion-button>
+  </ion-toolbar>
+</ion-footer>

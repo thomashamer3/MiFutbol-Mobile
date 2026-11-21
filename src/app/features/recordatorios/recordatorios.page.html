@@ -1,0 +1,57 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/mas"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ textos.recordatorios.titulo }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  @if (cargando()) {
+    <div class="mf-spinner"><ion-spinner></ion-spinner></div>
+  } @else if (error()) {
+    <div class="mf-empty">
+      <ion-note color="danger">{{ error() }}</ion-note>
+      <ion-button fill="clear" (click)="cargar()">{{ textos.comun.reintentar }}</ion-button>
+    </div>
+  } @else if (recordatorios().length === 0) {
+    <div class="mf-empty">
+      <span class="mf-empty__icon" aria-hidden="true">
+        <ion-icon name="notifications-outline"></ion-icon>
+      </span>
+      <h2>{{ textos.recordatorios.vacio }}</h2>
+      <p>{{ textos.recordatorios.vacioDetalle }}</p>
+      <ion-button routerLink="/tabs/mas/recordatorios/nuevo">
+        {{ textos.recordatorios.nuevo }}
+      </ion-button>
+    </div>
+  } @else {
+    <ion-list class="mf-list">
+      @for (recordatorio of recordatorios(); track recordatorio.id) {
+        <ion-item>
+          <ion-icon slot="start" name="notifications-outline" aria-hidden="true"></ion-icon>
+          <ion-label (click)="abrir(recordatorio)">
+            <h2>{{ recordatorio.titulo }}</h2>
+            <p>{{ recordatorio.fechaHora | fechaPartido }}</p>
+            <p>{{ recordatorio.descripcion }}</p>
+          </ion-label>
+          <ion-badge slot="end" color="primary">{{ recordatorio.recurrente || 'Una vez' }}</ion-badge>
+          <ion-button slot="end" size="small" fill="clear" (click)="completar(recordatorio)">
+            {{ textos.comun.aceptar }}
+          </ion-button>
+          <ion-button slot="end" size="small" color="danger" fill="clear" (click)="eliminar(recordatorio)">
+            {{ textos.comun.eliminar }}
+          </ion-button>
+        </ion-item>
+      }
+    </ion-list>
+  }
+
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button routerLink="/tabs/mas/recordatorios/nuevo" [attr.aria-label]="textos.recordatorios.nuevo">
+      <ion-icon name="add-outline"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+</ion-content>
+

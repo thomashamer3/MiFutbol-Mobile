@@ -1,0 +1,101 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>{{ textos.mas.titulo }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <div class="mf-page">
+    <section class="mf-section">
+      <h2 class="mf-section-title">
+        <ion-icon name="location-outline" aria-hidden="true"></ion-icon>
+        {{ textos.mas.gestion }}
+      </h2>
+      <div class="mf-grid">
+        <a class="mf-module" routerLink="/tabs/mas/canchas">
+          <span class="mf-icon-chip" aria-hidden="true"><ion-icon name="location-outline"></ion-icon></span>
+          <span class="mf-module__label">{{ textos.mas.canchas }}</span>
+          <span class="mf-module__detail">{{ textos.mas.detalle.canchas }}</span>
+        </a>
+        <a class="mf-module" routerLink="/tabs/mas/equipos">
+          <span class="mf-icon-chip mf-icon-chip--sky" aria-hidden="true"><ion-icon name="people-outline"></ion-icon></span>
+          <span class="mf-module__label">{{ textos.mas.equipos }}</span>
+          <span class="mf-module__detail">{{ textos.mas.detalle.equipos }}</span>
+        </a>
+        <a class="mf-module" routerLink="/tabs/mas/lesiones">
+          <span class="mf-icon-chip mf-icon-chip--loss" aria-hidden="true"><ion-icon name="medkit-outline"></ion-icon></span>
+          <span class="mf-module__label">{{ textos.lesiones.titulo }}</span>
+          <span class="mf-module__detail">{{ textos.mas.detalle.lesiones }}</span>
+        </a>
+        <a class="mf-module" routerLink="/tabs/mas/finanzas">
+          <span class="mf-icon-chip mf-icon-chip--accent" aria-hidden="true"><ion-icon name="wallet-outline"></ion-icon></span>
+          <span class="mf-module__label">{{ textos.finanzas.titulo }}</span>
+          <span class="mf-module__detail">{{ textos.mas.detalle.finanzas }}</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="mf-section">
+      <h2 class="mf-section-title">
+        <ion-icon name="podium-outline" aria-hidden="true"></ion-icon>
+        {{ textos.mas.miFutbol }}
+      </h2>
+      <div class="mf-grid">
+        <a class="mf-module" routerLink="/tabs/mas/carrera">
+          <span class="mf-icon-chip" aria-hidden="true"><ion-icon name="podium-outline"></ion-icon></span>
+          <span class="mf-module__label">{{ textos.carrera.titulo }}</span>
+          <span class="mf-module__detail">{{ textos.mas.detalle.carrera }}</span>
+        </a>
+        <a class="mf-module" routerLink="/tabs/mas/logros">
+          <span class="mf-icon-chip mf-icon-chip--accent" aria-hidden="true"><ion-icon name="ribbon-outline"></ion-icon></span>
+          <span class="mf-module__label">{{ textos.logros.titulo }}</span>
+          <span class="mf-module__detail">{{ textos.mas.detalle.logros }}</span>
+        </a>
+        <a class="mf-module" routerLink="/tabs/mas/recordatorios">
+          <span class="mf-icon-chip mf-icon-chip--sky" aria-hidden="true"><ion-icon name="notifications-outline"></ion-icon></span>
+          <span class="mf-module__label">{{ textos.recordatorios.titulo }}</span>
+          <span class="mf-module__detail">{{ textos.mas.detalle.recordatorios }}</span>
+        </a>
+        <a class="mf-module" routerLink="/tabs/mas/calendario">
+          <span class="mf-icon-chip" aria-hidden="true"><ion-icon name="calendar-outline"></ion-icon></span>
+          <span class="mf-module__label">{{ textos.calendario.titulo }}</span>
+          <span class="mf-module__detail">{{ textos.mas.detalle.calendario }}</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="mf-section">
+      <h2 class="mf-section-title">
+        <ion-icon name="settings-outline" aria-hidden="true"></ion-icon>
+        {{ textos.mas.datos }}
+      </h2>
+      <div class="mf-grid">
+        <a class="mf-module" routerLink="/tabs/mas/resumen">
+          <span class="mf-icon-chip mf-icon-chip--win" aria-hidden="true"><ion-icon name="share-social-outline"></ion-icon></span>
+          <span class="mf-module__label">{{ textos.resumen.titulo }}</span>
+          <span class="mf-module__detail">{{ textos.mas.detalle.resumen }}</span>
+        </a>
+        <a class="mf-module" routerLink="/tabs/mas/papelera">
+          <span class="mf-icon-chip mf-icon-chip--loss" aria-hidden="true"><ion-icon name="trash-outline"></ion-icon></span>
+          <span class="mf-module__label">{{ textos.mas.papelera }}</span>
+          <span class="mf-module__detail">{{ textos.mas.detalle.papelera }}</span>
+        </a>
+        <a class="mf-module" routerLink="/tabs/mas/sincronizacion">
+          <span class="mf-icon-chip mf-icon-chip--sky" aria-hidden="true"><ion-icon name="cloud-upload-outline"></ion-icon></span>
+          <span class="mf-module__label sync-label">
+            {{ textos.mas.sincronizacion }}
+            @if (pendientesSync() > 0) {
+              <ion-badge color="danger">{{ pendientesSync() }}</ion-badge>
+            }
+          </span>
+          <span class="mf-module__detail">{{ textos.mas.detalle.sincronizacion }}</span>
+        </a>
+        <a class="mf-module" routerLink="/tabs/mas/ajustes">
+          <span class="mf-icon-chip" aria-hidden="true"><ion-icon name="settings-outline"></ion-icon></span>
+          <span class="mf-module__label">{{ textos.mas.ajustes }}</span>
+          <span class="mf-module__detail">{{ textos.mas.detalle.ajustes }}</span>
+        </a>
+      </div>
+    </section>
+  </div>
+</ion-content>

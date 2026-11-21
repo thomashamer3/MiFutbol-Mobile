@@ -1,0 +1,29 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/mas"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ textos.resumen.titulo }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <p>{{ textos.resumen.detalle }}</p>
+
+  @if (cargando()) {
+    <div class="mf-spinner"><ion-spinner></ion-spinner></div>
+  } @else if (error()) {
+    <div class="mf-empty">
+      <ion-note color="danger">{{ error() }}</ion-note>
+      <ion-button fill="clear" (click)="generar()">{{ textos.comun.reintentar }}</ion-button>
+    </div>
+  } @else if (imagen(); as src) {
+    <img class="vista" [src]="src" alt="Resumen de estadísticas" decoding="async" />
+    <ion-button expand="block" (click)="compartir()">
+      {{ textos.resumen.compartir }}
+    </ion-button>
+    <ion-button expand="block" fill="outline" [disabled]="generando()" (click)="generar()">
+      {{ textos.resumen.generar }}
+    </ion-button>
+  }
+</ion-content>

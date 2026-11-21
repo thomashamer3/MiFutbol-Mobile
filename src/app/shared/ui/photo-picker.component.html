@@ -1,0 +1,92 @@
+<section class="fotos">
+  <header>
+    <h2>{{ textos.fotos.titulo }}</h2>
+    <ion-button
+      size="small"
+      fill="outline"
+      [disabled]="procesando() || fotos().length >= maximo()"
+      (click)="agregar()"
+    >
+      <ion-icon slot="start" name="camera-outline" aria-hidden="true"></ion-icon>
+      {{ textos.fotos.agregar }}
+    </ion-button>
+  </header>
+
+  @if (cargando()) {
+    <ion-spinner></ion-spinner>
+  } @else if (fotos().length === 0) {
+    <ion-note>{{ textos.fotos.vacio }}</ion-note>
+  } @else {
+    <div class="grilla">
+      @for (item of fotos(); track item.foto.id; let i = $index) {
+        <div class="foto">
+          <button
+            type="button"
+            class="foto__ver"
+            [attr.aria-label]="textos.fotos.verGrande"
+            (click)="abrirVisor(item)"
+          >
+            <ion-img [src]="item.url" [alt]="textos.comun.foto + ' ' + (i + 1)"></ion-img>
+            <ion-icon class="foto__expandir" name="expand-outline" aria-hidden="true"></ion-icon>
+          </button>
+          <ion-button
+            fill="clear"
+            color="danger"
+            size="small"
+            [attr.aria-label]="textos.fotos.eliminarTitulo + ' ' + (i + 1)"
+            (click)="eliminar(item.foto)"
+          >
+            <ion-icon slot="icon-only" name="close-circle-outline"></ion-icon>
+          </ion-button>
+        </div>
+      }
+    </div>
+  }
+
+  <ion-note color="medium">{{ fotos().length }} / {{ maximo() }}</ion-note>
+</section>
+
+<ion-modal
+  class="visor"
+  [isOpen]="visorAbierto()"
+  (didDismiss)="cerrarVisor()"
+>
+  <ng-template>
+    <ion-header class="ion-no-border">
+      <ion-toolbar color="dark">
+        <ion-title>{{ textos.fotos.visor }}</ion-title>
+        <ion-buttons slot="end">
+          <ion-button (click)="cerrarVisor()" [attr.aria-label]="textos.fotos.cerrar">
+            <ion-icon slot="icon-only" name="close-outline"></ion-icon>
+          </ion-button>
+        </ion-buttons>
+      </ion-toolbar>
+    </ion-header>
+    <ion-content class="visor__contenido">
+      @if (cargandoGrande()) {
+        <div class="visor__centro"><ion-spinner color="light"></ion-spinner></div>
+      } @else if (urlGrande()) {
+        <img
+          class="visor__imagen"
+          [src]="urlGrande()"
+          [alt]="textos.comun.foto + ' ' + (indiceVisor() + 1)"
+        />
+      }
+    </ion-content>
+    @if (fotos().length > 1) {
+      <ion-footer class="visor__pie">
+        <ion-button fill="clear" color="light" (click)="fotoAnterior()">
+          <ion-icon slot="start" name="chevron-back-outline" aria-hidden="true"></ion-icon>
+          {{ textos.fotos.anterior }}
+        </ion-button>
+        <span class="visor__contador">
+          {{ indiceVisor() + 1 }} / {{ fotos().length }}
+        </span>
+        <ion-button fill="clear" color="light" (click)="fotoSiguiente()">
+          {{ textos.fotos.siguiente }}
+          <ion-icon slot="end" name="chevron-forward-outline" aria-hidden="true"></ion-icon>
+        </ion-button>
+      </ion-footer>
+    }
+  </ng-template>
+</ion-modal>

@@ -1,0 +1,231 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/mas" text="Más"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ textos.ajustes.titulo }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <section>
+    <h2>{{ textos.ajustes.perfil }}</h2>
+    <form [formGroup]="form">
+      <ion-input
+        formControlName="nombre"
+        [label]="textos.ajustes.nombre"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+      <ion-input
+        formControlName="posicion"
+        [label]="textos.ajustes.posicion"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+      <ion-select
+        formControlName="pieHabil"
+        [label]="textos.ajustes.pieHabil"
+        labelPlacement="floating"
+        fill="outline"
+      >
+        <ion-select-option value="">Sin definir</ion-select-option>
+        <ion-select-option value="Derecho">Derecho</ion-select-option>
+        <ion-select-option value="Izquierdo">Izquierdo</ion-select-option>
+        <ion-select-option value="Ambidiestro">Ambidiestro</ion-select-option>
+      </ion-select>
+      <div class="fila">
+        <ion-input
+          formControlName="alturaCm"
+          type="number"
+          inputmode="numeric"
+          [label]="textos.ajustes.altura"
+          labelPlacement="floating"
+          fill="outline"
+        ></ion-input>
+        <ion-input
+          formControlName="pesoKg"
+          type="number"
+          inputmode="decimal"
+          [label]="textos.ajustes.peso"
+          labelPlacement="floating"
+          fill="outline"
+        ></ion-input>
+      </div>
+      <ion-button expand="block" [disabled]="guardando()" (click)="guardar()">
+        {{ textos.ajustes.guardarPerfil }}
+      </ion-button>
+    </form>
+  </section>
+
+  <section>
+    <h2>{{ textos.ajustes.apariencia }}</h2>
+    <div class="temas">
+      @for (opcion of temas; track opcion.valor) {
+        <ion-button
+          [fill]="tema() === opcion.valor ? 'solid' : 'outline'"
+          (click)="cambiarTema(opcion.valor)"
+        >
+          {{ opcion.etiqueta }}
+        </ion-button>
+      }
+    </div>
+  </section>
+
+  <section>
+    <h2>{{ textos.ajustes.seguridad }}</h2>
+    <p class="detalle">{{ textos.ajustes.seguridadDetalle }}</p>
+    <form [formGroup]="passwordForm">
+      @if (configurada()) {
+        <ion-input
+          formControlName="actual"
+          type="password"
+          [label]="textos.ajustes.contrasenaActual"
+          labelPlacement="floating"
+          fill="outline"
+          autocomplete="current-password"
+        ></ion-input>
+      }
+      <ion-input
+        formControlName="nueva"
+        type="password"
+        [label]="textos.ajustes.contrasenaNueva"
+        labelPlacement="floating"
+        fill="outline"
+        autocomplete="new-password"
+      ></ion-input>
+      <ion-input
+        formControlName="confirmar"
+        type="password"
+        [label]="textos.ajustes.confirmarContrasena"
+        labelPlacement="floating"
+        fill="outline"
+        autocomplete="new-password"
+      ></ion-input>
+      @if (seguridadError()) {
+        <ion-note color="danger">{{ seguridadError() }}</ion-note>
+      }
+      <ion-button
+        expand="block"
+        [disabled]="seguridadGuardando()"
+        (click)="guardarPassword()"
+      >
+        {{
+          configurada()
+            ? textos.ajustes.cambiarContrasena
+            : textos.ajustes.configurarContrasena
+        }}
+      </ion-button>
+      @if (configurada()) {
+        <ion-button
+          expand="block"
+          fill="outline"
+          color="danger"
+          [disabled]="seguridadGuardando()"
+          (click)="quitarPassword()"
+        >
+          {{ textos.ajustes.quitarContrasena }}
+        </ion-button>
+      }
+    </form>
+  </section>
+
+  <section>
+    <h2>{{ textos.ajustes.backup }}</h2>
+    <p class="detalle">{{ textos.ajustes.backupDetalle }}</p>
+    <ion-button
+      expand="block"
+      [disabled]="backupCargando()"
+      (click)="crearBackup()"
+    >
+      {{ textos.ajustes.crearBackup }}
+    </ion-button>
+    <ion-button
+      expand="block"
+      fill="outline"
+      [disabled]="backupCargando()"
+      (click)="compartirBackup()"
+    >
+      {{ textos.ajustes.compartirBackup }}
+    </ion-button>
+    <ion-button
+      expand="block"
+      fill="outline"
+      [disabled]="backupCargando()"
+      (click)="restaurarBackup()"
+    >
+      {{ textos.ajustes.restaurarBackup }}
+    </ion-button>
+
+    <h3>{{ textos.ajustes.importarJson }}</h3>
+    <p class="detalle">{{ textos.ajustes.importarDetalle }}</p>
+    <input
+      #archivoJson
+      type="file"
+      accept=".json,application/json"
+      hidden
+      (change)="cargarArchivoJson($event)"
+    />
+    <ion-button
+      expand="block"
+      fill="outline"
+      [disabled]="importando()"
+      (click)="archivoJson.click()"
+    >
+      {{ textos.ajustes.cargarArchivo }}
+    </ion-button>
+    <form [formGroup]="importForm">
+      <ion-textarea
+        formControlName="json"
+        labelPlacement="floating"
+        fill="outline"
+        [autoGrow]="true"
+        placeholder='{"formato":"mifutbolmobile-import","canchas":[],"camisetas":[],"equipos":[],"botines":[],"partidos":[],"lesiones":[],"financiamiento":[],"recordatorios":[]}'
+      ></ion-textarea>
+      <ion-button
+        expand="block"
+        fill="outline"
+        [disabled]="importando()"
+        (click)="importarJson()"
+      >
+        {{ textos.ajustes.importarJson }}
+      </ion-button>
+    </form>
+    @if (importResultado(); as resultado) {
+      <p class="detalle">
+        {{ textos.ajustes.importarOk }} Importados: {{ resultado.importados }} ·
+        Omitidos: {{ resultado.omitidos }} · Errores: {{ resultado.errores.length }}
+      </p>
+    }
+  </section>
+
+  <section>
+    <h2>{{ textos.ajustes.almacenamiento }}</h2>
+    <p class="detalle">{{ textos.ajustes.almacenamientoDetalle }}</p>
+    @if (resumen(); as resumen) {
+      <p>{{ textos.ajustes.baseDatos }}: {{ resumen.dbBytes | bytes }}</p>
+      <p>
+        {{ textos.ajustes.fotosAlmacenadas }}: {{ resumen.fotos }}
+        ({{ resumen.fotosBytes | bytes }})
+      </p>
+      <p>
+        {{ textos.ajustes.backupsGuardados }}: {{ resumen.backups }}
+        ({{ resumen.backupsBytes | bytes }})
+      </p>
+    }
+    <ion-button fill="clear" (click)="cargarResumen()">
+      {{ textos.ajustes.actualizar }}
+    </ion-button>
+  </section>
+
+  <section>
+    <h2>{{ textos.ajustes.diagnostico }}</h2>
+    @if (diagnosticos().length === 0) {
+      <ion-note>{{ textos.ajustes.sinDiagnostico }}</ion-note>
+    } @else {
+      @for (marca of diagnosticos(); track marca.nombre) {
+        <p class="marca">{{ marca.nombre }}: {{ marca.milisegundos }} ms</p>
+      }
+    }
+  </section>
+</ion-content>

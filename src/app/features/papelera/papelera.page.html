@@ -1,0 +1,209 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/mas" text="Más"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ textos.papelera.titulo }}</ion-title>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-segment scrollable="true" [value]="categoria()" (ionChange)="cambiarCategoria($event.detail.value)">
+      <ion-segment-button value="partidos">{{ textos.papelera.partidos }}</ion-segment-button>
+      <ion-segment-button value="camisetas">{{ textos.papelera.camisetas }}</ion-segment-button>
+      <ion-segment-button value="canchas">{{ textos.papelera.canchas }}</ion-segment-button>
+      <ion-segment-button value="equipos">{{ textos.papelera.equipos }}</ion-segment-button>
+      <ion-segment-button value="botines">{{ textos.papelera.botines }}</ion-segment-button>
+      <ion-segment-button value="lesiones">{{ textos.papelera.lesiones }}</ion-segment-button>
+      <ion-segment-button value="recordatorios">{{ textos.papelera.recordatorios }}</ion-segment-button>
+      <ion-segment-button value="financiamientos">{{ textos.papelera.financiamientos }}</ion-segment-button>
+    </ion-segment>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <p class="detalle">{{ textos.papelera.detalle }}</p>
+
+  @if (cargando()) {
+    <div class="mf-spinner"><ion-spinner></ion-spinner></div>
+  } @else if (error()) {
+    <div class="mf-empty">
+      <ion-note color="danger">{{ error() }}</ion-note>
+      <ion-button fill="clear" (click)="cargar()">{{ textos.comun.reintentar }}</ion-button>
+    </div>
+  } @else {
+    @switch (categoria()) {
+      @case ('partidos') {
+        @if (partidos().length === 0) {
+          <ng-container [ngTemplateOutlet]="vacia" />
+        } @else {
+          <ion-list class="mf-list">
+            @for (partido of partidos(); track partido.id) {
+              <ion-item>
+                <ion-label>
+                  <h2>{{ partido.rivalNombre || partido.canchaNombre }}</h2>
+                  <p>{{ partido.fechaHora | fechaPartido }}</p>
+                </ion-label>
+                <ion-button slot="end" size="small" fill="clear" (click)="restaurar('partidos', partido.id)">
+                  {{ textos.comun.restaurar }}
+                </ion-button>
+                <ion-button slot="end" size="small" color="danger" fill="clear" (click)="borrar('partidos', partido.id)">
+                  {{ textos.comun.eliminar }}
+                </ion-button>
+              </ion-item>
+            }
+          </ion-list>
+        }
+      }
+      @case ('camisetas') {
+        @if (camisetas().length === 0) {
+          <ng-container [ngTemplateOutlet]="vacia" />
+        } @else {
+          <ion-list class="mf-list">
+            @for (camiseta of camisetas(); track camiseta.id) {
+              <ion-item>
+                <ion-label>{{ camiseta.nombre }}</ion-label>
+                <ion-button slot="end" size="small" fill="clear" (click)="restaurar('camisetas', camiseta.id)">
+                  {{ textos.comun.restaurar }}
+                </ion-button>
+                <ion-button slot="end" size="small" color="danger" fill="clear" (click)="borrar('camisetas', camiseta.id)">
+                  {{ textos.comun.eliminar }}
+                </ion-button>
+              </ion-item>
+            }
+          </ion-list>
+        }
+      }
+      @case ('canchas') {
+        @if (canchas().length === 0) {
+          <ng-container [ngTemplateOutlet]="vacia" />
+        } @else {
+          <ion-list class="mf-list">
+            @for (cancha of canchas(); track cancha.id) {
+              <ion-item>
+                <ion-label>{{ cancha.nombre }}</ion-label>
+                <ion-button slot="end" size="small" fill="clear" (click)="restaurar('canchas', cancha.id)">
+                  {{ textos.comun.restaurar }}
+                </ion-button>
+                <ion-button slot="end" size="small" color="danger" fill="clear" (click)="borrar('canchas', cancha.id)">
+                  {{ textos.comun.eliminar }}
+                </ion-button>
+              </ion-item>
+            }
+          </ion-list>
+        }
+      }
+      @case ('equipos') {
+        @if (equipos().length === 0) {
+          <ng-container [ngTemplateOutlet]="vacia" />
+        } @else {
+          <ion-list class="mf-list">
+            @for (equipo of equipos(); track equipo.id) {
+              <ion-item>
+                <ion-label>{{ equipo.nombre }}</ion-label>
+                <ion-button slot="end" size="small" fill="clear" (click)="restaurar('equipos', equipo.id)">
+                  {{ textos.comun.restaurar }}
+                </ion-button>
+                <ion-button slot="end" size="small" color="danger" fill="clear" (click)="borrar('equipos', equipo.id)">
+                  {{ textos.comun.eliminar }}
+                </ion-button>
+              </ion-item>
+            }
+          </ion-list>
+        }
+      }
+      @case ('botines') {
+        @if (botines().length === 0) {
+          <ng-container [ngTemplateOutlet]="vacia" />
+        } @else {
+          <ion-list class="mf-list">
+            @for (botin of botines(); track botin.id) {
+              <ion-item>
+                <ion-label>{{ botin.nombre }}</ion-label>
+                <ion-button slot="end" size="small" fill="clear" (click)="restaurar('botines', botin.id)">
+                  {{ textos.comun.restaurar }}
+                </ion-button>
+                <ion-button slot="end" size="small" color="danger" fill="clear" (click)="borrar('botines', botin.id)">
+                  {{ textos.comun.eliminar }}
+                </ion-button>
+              </ion-item>
+            }
+          </ion-list>
+        }
+      }
+      @case ('lesiones') {
+        @if (lesiones().length === 0) {
+          <ng-container [ngTemplateOutlet]="vacia" />
+        } @else {
+          <ion-list class="mf-list">
+            @for (lesion of lesiones(); track lesion.id) {
+              <ion-item>
+                <ion-label>
+                  <h2>{{ lesion.tipo }}</h2>
+                  <p>{{ lesion.fecha | fechaPartido }}</p>
+                </ion-label>
+                <ion-button slot="end" size="small" fill="clear" (click)="restaurar('lesiones', lesion.id)">
+                  {{ textos.comun.restaurar }}
+                </ion-button>
+                <ion-button slot="end" size="small" color="danger" fill="clear" (click)="borrar('lesiones', lesion.id)">
+                  {{ textos.comun.eliminar }}
+                </ion-button>
+              </ion-item>
+            }
+          </ion-list>
+        }
+      }
+      @case ('recordatorios') {
+        @if (recordatorios().length === 0) {
+          <ng-container [ngTemplateOutlet]="vacia" />
+        } @else {
+          <ion-list class="mf-list">
+            @for (recordatorio of recordatorios(); track recordatorio.id) {
+              <ion-item>
+                <ion-label>
+                  <h2>{{ recordatorio.titulo }}</h2>
+                  <p>{{ recordatorio.fechaHora | fechaPartido }}</p>
+                </ion-label>
+                <ion-button slot="end" size="small" fill="clear" (click)="restaurar('recordatorios', recordatorio.id)">
+                  {{ textos.comun.restaurar }}
+                </ion-button>
+                <ion-button slot="end" size="small" color="danger" fill="clear" (click)="borrar('recordatorios', recordatorio.id)">
+                  {{ textos.comun.eliminar }}
+                </ion-button>
+              </ion-item>
+            }
+          </ion-list>
+        }
+      }
+      @case ('financiamientos') {
+        @if (financiamientos().length === 0) {
+          <ng-container [ngTemplateOutlet]="vacia" />
+        } @else {
+          <ion-list class="mf-list">
+            @for (movimiento of financiamientos(); track movimiento.id) {
+              <ion-item>
+                <ion-label>
+                  <h2>{{ movimiento.descripcion }}</h2>
+                  <p>{{ movimiento.fecha | fechaPartido }} · {{ movimiento.montoCentavos | dinero }}</p>
+                </ion-label>
+                <ion-button slot="end" size="small" fill="clear" (click)="restaurar('financiamientos', movimiento.id)">
+                  {{ textos.comun.restaurar }}
+                </ion-button>
+                <ion-button slot="end" size="small" color="danger" fill="clear" (click)="borrar('financiamientos', movimiento.id)">
+                  {{ textos.comun.eliminar }}
+                </ion-button>
+              </ion-item>
+            }
+          </ion-list>
+        }
+      }
+    }
+  }
+</ion-content>
+
+<ng-template #vacia>
+  <div class="mf-empty">
+    <span class="mf-empty__icon" aria-hidden="true">
+      <ion-icon name="trash-outline"></ion-icon>
+    </span>
+    <p>{{ textos.papelera.vacia }}</p>
+  </div>
+</ng-template>

@@ -1,0 +1,94 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/armario/botines" text="Botines"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ esEdicion() ? textos.botines.editar : textos.botines.nuevo }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (cargando()) {
+    <div class="mf-spinner"><ion-spinner></ion-spinner></div>
+  } @else {
+    <form [formGroup]="form">
+      <ion-input
+        formControlName="nombre"
+        [label]="textos.botines.nombre"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+      @if (form.controls.nombre.touched && form.controls.nombre.invalid) {
+        <ion-note color="danger">{{ textos.botines.nombreRequerido }}</ion-note>
+      }
+      <ion-input
+        formControlName="marca"
+        [label]="textos.botines.marca"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+      <ion-input
+        formControlName="modelo"
+        [label]="textos.botines.modelo"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+      <ion-input
+        formControlName="talla"
+        [label]="textos.botines.talla"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+      <ion-input
+        formControlName="superficie"
+        [label]="textos.botines.superficie"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+      <ion-input
+        formControlName="estadoFisico"
+        [label]="textos.botines.estadoFisico"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+      <ion-input
+        formControlName="fechaCompra"
+        type="date"
+        [label]="textos.botines.fechaCompra"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+      <ion-input
+        formControlName="costo"
+        type="number"
+        inputmode="decimal"
+        [label]="textos.botines.costo"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+      <ion-checkbox formControlName="activa">{{ textos.botines.activo }}</ion-checkbox>
+    </form>
+
+    @if (esEdicion()) {
+      @defer (on viewport) {
+        <app-photo-picker [entidadTipo]="'botin'" [entidadId]="botinId()" [maximo]="1" />
+      } @placeholder {
+        <div></div>
+      }
+      <ion-button fill="outline" expand="block" (click)="marcarPredeterminado()">
+        {{ textos.botines.predeterminadoAccion }}
+      </ion-button>
+      <ion-button color="danger" fill="outline" expand="block" (click)="eliminar()">
+        {{ textos.comun.eliminar }}
+      </ion-button>
+    }
+  }
+</ion-content>
+
+<ion-footer>
+  <ion-toolbar>
+    <ion-button expand="block" [disabled]="guardando()" (click)="guardar()">
+      {{ textos.comun.guardar }}
+    </ion-button>
+  </ion-toolbar>
+</ion-footer>

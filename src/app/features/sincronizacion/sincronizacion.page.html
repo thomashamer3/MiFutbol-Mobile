@@ -1,0 +1,127 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/mas"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ textos.sincronizacion.titulo }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  <p class="detalle">{{ textos.sincronizacion.detalle }}</p>
+
+  @if (!sync.configurada()) {
+    <form [formGroup]="form" (ngSubmit)="iniciarSesion()">
+      <ion-input
+        formControlName="url"
+        type="url"
+        [label]="textos.sincronizacion.url"
+        labelPlacement="floating"
+        fill="outline"
+        placeholder="https://mi-pocketbase.com"
+      ></ion-input>
+      <ion-input
+        formControlName="email"
+        type="email"
+        [label]="textos.sincronizacion.email"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+      <ion-input
+        formControlName="password"
+        type="password"
+        [label]="textos.sincronizacion.password"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+      <ion-button expand="block" type="submit" [disabled]="guardando()">
+        {{ textos.sincronizacion.login }}
+      </ion-button>
+    </form>
+  } @else {
+    <section class="estado">
+      <p><strong>URL:</strong> {{ sync.url() }}</p>
+      <p><strong>{{ textos.sincronizacion.email }}:</strong> {{ sync.email() }}</p>
+      <p>
+        <strong>{{ textos.sincronizacion.pendientes }}:</strong> {{ sync.pendientes() }}
+      </p>
+      <p>
+        <strong>{{ textos.sincronizacion.conflictos }}:</strong> {{ sync.conflictos() }}
+      </p>
+      <p>
+        <strong>{{ textos.sincronizacion.ultimaSync }}:</strong>
+        @if (sync.ultimaSync(); as fecha) {
+          {{ fecha | fechaPartido }}
+        } @else {
+          {{ textos.sincronizacion.sinSync }}
+        }
+      </p>
+      @if (sync.error()) {
+        <ion-note color="danger">{{ sync.error() }}</ion-note>
+      }
+    </section>
+
+    <ion-toggle
+      [checked]="sync.autoSync()"
+      (ionChange)="cambiarAutoSync($event.detail.checked)"
+    >
+      {{ textos.sincronizacion.autoSync }}
+    </ion-toggle>
+
+    <div class="acciones">
+      <ion-button expand="block" [disabled]="guardando()" (click)="sincronizar()">
+        @if (guardando()) {
+          <ion-spinner name="dots"></ion-spinner>
+        } @else {
+          {{ textos.sincronizacion.sincronizar }}
+        }
+      </ion-button>
+      <ion-button
+        expand="block"
+        fill="outline"
+        [disabled]="guardando()"
+        (click)="subirTodos()"
+      >
+        {{ textos.sincronizacion.subirTodos }}
+      </ion-button>
+      <ion-button expand="block" fill="clear" color="danger" (click)="cerrarSesion()">
+        {{ textos.sincronizacion.logout }}
+      </ion-button>
+    </div>
+
+    @if (conflictos().length > 0) {
+      <section class="conflictos">
+        <h2>{{ textos.sincronizacion.conflictos }}</h2>
+        <p>{{ textos.sincronizacion.conflictoDetalle }}</p>
+        <ion-list class="mf-list">
+          @for (conflicto of conflictos(); track conflicto.uuid) {
+            <ion-item>
+              <ion-label>
+                <h3>{{ conflicto.uuid }}</h3>
+                <p>{{ conflicto.creadoEn | fechaPartido }}</p>
+              </ion-label>
+              <ion-button
+                slot="end"
+                size="small"
+                fill="clear"
+                (click)="resolver(conflicto.uuid, 'local')"
+              >
+                {{ textos.sincronizacion.conservarLocal }}
+              </ion-button>
+              <ion-button
+                slot="end"
+                size="small"
+                fill="clear"
+                color="primary"
+                (click)="resolver(conflicto.uuid, 'remoto')"
+              >
+                {{ textos.sincronizacion.usarRemoto }}
+              </ion-button>
+            </ion-item>
+          }
+        </ion-list>
+      </section>
+    }
+  }
+</ion-content>
+

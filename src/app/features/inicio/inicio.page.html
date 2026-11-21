@@ -1,0 +1,132 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-title>{{ textos.inicio.titulo }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  <ion-refresher slot="fixed" (ionRefresh)="refrescar($event)">
+    <ion-refresher-content></ion-refresher-content>
+  </ion-refresher>
+
+  <div class="mf-page inicio">
+    <section class="mf-hero" aria-label="Bienvenida">
+      <div class="mf-hero__body">
+        <div class="mf-hero__row">
+          <img
+            class="mf-logo"
+            src="assets/icon/mifutbol-logo.png"
+            alt="MiFutbolMobile"
+            width="52"
+            height="52"
+            decoding="async"
+          />
+          <div>
+            <h1 class="mf-hero__title">
+              @if (nombre()) {
+                {{ textos.inicio.hola }}, {{ nombre() }}
+              } @else {
+                {{ textos.mas.version }}
+              }
+            </h1>
+            <p class="mf-hero__subtitle">{{ textos.inicio.subtitulo }}</p>
+          </div>
+        </div>
+
+        <ion-button class="mf-cta hero__cta" routerLink="/tabs/partidos/nuevo">
+          <ion-icon name="add-outline" slot="start" aria-hidden="true"></ion-icon>
+          {{ textos.inicio.nuevoPartido }}
+        </ion-button>
+      </div>
+    </section>
+
+    @if (cargando()) {
+      <div class="mf-spinner"><ion-spinner></ion-spinner></div>
+    } @else if (error()) {
+      <div class="mf-empty">
+        <span class="mf-empty__icon" aria-hidden="true">
+          <ion-icon name="football-outline"></ion-icon>
+        </span>
+        <ion-note color="danger">{{ error() }}</ion-note>
+        <ion-button fill="clear" (click)="cargar()">{{ textos.comun.reintentar }}</ion-button>
+      </div>
+    } @else {
+      <section class="metricas" aria-label="Resumen del jugador">
+        @for (metrica of metricas(); track metrica.etiqueta) {
+          <article class="metrica">
+            <span [class]="'mf-icon-chip mf-icon-chip--' + metrica.tono" aria-hidden="true">
+              <ion-icon [name]="metrica.icono"></ion-icon>
+            </span>
+            <strong class="metrica__valor">{{ metrica.valor }}</strong>
+            <span class="metrica__etiqueta">{{ metrica.etiqueta }}</span>
+          </article>
+        }
+      </section>
+
+      <div class="victorias">
+        <span>{{ textos.inicio.metricas.victorias }}</span>
+        <strong>{{ porcentaje() }}</strong>
+      </div>
+
+      <ion-card class="ultimo-card">
+        <ion-card-content>
+          <div class="mf-section__head">
+            <h2 class="mf-section-title">
+              <ion-icon name="football-outline" aria-hidden="true"></ion-icon>
+              {{ textos.inicio.ultimoPartido }}
+            </h2>
+            <a class="ver-todos" routerLink="/tabs/partidos">{{ textos.inicio.verPartidos }}</a>
+          </div>
+
+          @if (ultimoPartido(); as partido) {
+            <div class="partido">
+              <div class="partido__info">
+                <p class="partido__rival">{{ partido.rivalNombre || partido.canchaNombre }}</p>
+                <p class="mf-muted">{{ partido.fechaHora | fechaPartido }}</p>
+                <p class="mf-muted">{{ partido.canchaNombre }} · {{ partido.camisetaNombre }}</p>
+              </div>
+              <span [class]="clasesResultado[partido.resultado] ?? 'mf-pill mf-pill--draw'">
+                {{ partido.resultado | resultadoPartido }}
+              </span>
+            </div>
+
+            <div class="partido__stats">
+              <span><strong>{{ partido.goles }}</strong> {{ textos.inicio.metricas.goles }}</span>
+              <span><strong>{{ partido.asistencias }}</strong> {{ textos.inicio.metricas.asistencias }}</span>
+            </div>
+
+            <ion-button fill="clear" [routerLink]="['/tabs/partidos', partido.id]">
+              {{ textos.comun.verDetalle }}
+            </ion-button>
+          } @else {
+            <div class="sin-partidos">
+              <span class="mf-icon-chip" aria-hidden="true">
+                <ion-icon name="football-outline"></ion-icon>
+              </span>
+              <div>
+                <p class="sin-partidos__titulo">{{ textos.inicio.sinPartidos }}</p>
+                <p class="mf-muted">{{ textos.inicio.sinPartidosDetalle }}</p>
+              </div>
+            </div>
+          }
+        </ion-card-content>
+      </ion-card>
+
+      <nav class="mf-grid accesos" [attr.aria-label]="textos.inicio.accesosRapidos">
+        <a class="mf-module" routerLink="/tabs/partidos" [queryParams]="{ filtro: 'borradores' }">
+          <span class="mf-icon-chip" aria-hidden="true"><ion-icon name="document-text-outline"></ion-icon></span>
+          <span class="mf-module__label">{{ textos.partidos.borradores }}</span>
+        </a>
+        <a class="mf-module" routerLink="/tabs/mas/recordatorios">
+          <span class="mf-icon-chip mf-icon-chip--sky" aria-hidden="true"><ion-icon name="notifications-outline"></ion-icon></span>
+          <span class="mf-module__label">{{ textos.recordatorios.titulo }}</span>
+        </a>
+        <a class="mf-module" routerLink="/tabs/mas/lesiones">
+          <span class="mf-icon-chip mf-icon-chip--loss" aria-hidden="true"><ion-icon name="medkit-outline"></ion-icon></span>
+          <span class="mf-module__label">{{ textos.lesiones.titulo }}</span>
+        </a>
+      </nav>
+    }
+  </div>
+</ion-content>
+

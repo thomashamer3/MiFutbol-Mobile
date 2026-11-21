@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Paleta de marca MiFutbol (explicita: no depender de los colores por
+         defecto de la libreria de Capacitor). -->
+    <color name="colorPrimary">#2F6A1F</color>
+    <color name="colorPrimaryDark">#214A14</color>
+    <color name="colorAccent">#5AA331</color>
+
+    <!-- Fondo de la ventana de arranque / splash (modo claro). -->
+    <color name="mifutbol_splash_bg">#F5F8F2</color>
+</resources>

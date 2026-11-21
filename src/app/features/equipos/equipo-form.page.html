@@ -1,0 +1,58 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/mas/equipos" text="Equipos"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ esEdicion() ? textos.equipos.editar : textos.equipos.nuevo }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (cargando()) {
+    <div class="centrado"><ion-spinner></ion-spinner></div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="guardar()">
+      <ion-input
+        formControlName="nombre"
+        [label]="textos.equipos.nombre"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+      @if (form.controls.nombre.touched && form.controls.nombre.invalid) {
+        <ion-note color="danger">{{ textos.equipos.nombreRequerido }}</ion-note>
+      }
+
+      <ion-select
+        formControlName="tipo"
+        [label]="textos.equipos.tipo"
+        labelPlacement="floating"
+        fill="outline"
+      >
+        <ion-select-option [value]="1">{{ textos.equipos.fijo }}</ion-select-option>
+        <ion-select-option [value]="2">{{ textos.equipos.ocasional }}</ion-select-option>
+      </ion-select>
+
+      <ion-select
+        formControlName="tipoFutbol"
+        [label]="textos.equipos.formato"
+        labelPlacement="floating"
+        fill="outline"
+      >
+        <ion-select-option [value]="5">F5</ion-select-option>
+        <ion-select-option [value]="7">F7</ion-select-option>
+        <ion-select-option [value]="8">F8</ion-select-option>
+        <ion-select-option [value]="11">F11</ion-select-option>
+      </ion-select>
+
+      <ion-checkbox formControlName="activa">{{ textos.equipos.activo }}</ion-checkbox>
+    </form>
+  }
+</ion-content>
+
+<ion-footer>
+  <ion-toolbar>
+    <ion-button expand="block" [disabled]="guardando()" (click)="guardar()">
+      {{ textos.comun.guardar }}
+    </ion-button>
+  </ion-toolbar>
+</ion-footer>

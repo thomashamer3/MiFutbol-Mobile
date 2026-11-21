@@ -1,0 +1,51 @@
+<ion-content>
+  <div class="lock">
+    <div class="lock__marca">
+      <img
+        class="mf-logo mf-logo--lg"
+        src="assets/icon/mifutbol-logo.png"
+        alt="MiFutbolMobile"
+        width="96"
+        height="96"
+        decoding="async"
+      />
+      <h1>{{ textos.lock.titulo }}</h1>
+      <p>{{ textos.lock.detalle }}</p>
+    </div>
+
+    <div class="lock__panel">
+      @if (!configurada()) {
+        <p>{{ textos.lock.sinConfigurar }}</p>
+        <ion-button expand="block" class="mf-cta" (click)="entrar()">
+          {{ textos.lock.continuar }}
+        </ion-button>
+      } @else if (desbloqueado()) {
+        <p>{{ textos.lock.detalle }}</p>
+        <ion-button expand="block" class="mf-cta" (click)="entrar()">
+          {{ textos.lock.continuar }}
+        </ion-button>
+      } @else {
+        <form [formGroup]="form" (ngSubmit)="entrar()">
+          <ion-input
+            formControlName="password"
+            type="password"
+            [label]="textos.lock.contrasena"
+            labelPlacement="floating"
+            fill="outline"
+            autocomplete="current-password"
+          ></ion-input>
+          @if (error()) {
+            <ion-note color="danger">{{ error() }}</ion-note>
+          }
+          @if (segundos() > 0) {
+            <ion-note color="warning">Esperá {{ segundos() }} s</ion-note>
+          }
+          <ion-button expand="block" class="mf-cta" type="submit" [disabled]="segundos() > 0">
+            {{ textos.lock.desbloquear }}
+          </ion-button>
+        </form>
+        <ion-note class="olvidada">{{ textos.lock.olvidada }}</ion-note>
+      }
+    </div>
+  </div>
+</ion-content>

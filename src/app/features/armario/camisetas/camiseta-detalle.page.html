@@ -1,0 +1,113 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/armario/camisetas" text="Camisetas"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ textos.camisetas.titulo }}</ion-title>
+    @if (camiseta(); as c) {
+      <ion-button slot="end" [routerLink]="['/tabs/armario/camisetas', c.id, 'editar']">
+        {{ textos.comun.editar }}
+      </ion-button>
+    }
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (cargando()) {
+    <div class="centrado"><ion-spinner></ion-spinner></div>
+  } @else if (error()) {
+    <div class="centrado"><ion-note color="danger">{{ error() }}</ion-note></div>
+  } @else if (camiseta(); as c) {
+    <section class="encabezado">
+      <div
+        class="color"
+        [style.background]="c.colorPrincipal || 'var(--ion-color-step-200)'"
+      ></div>
+      <div>
+        <h1>{{ c.nombre }}</h1>
+        <p>{{ c.marca || textos.comun.sinDatos }} {{ c.modelo }}</p>
+        <div class="badges">
+          @if (c.predeterminada) {
+            <ion-badge color="primary">{{ textos.camisetas.predeterminada }}</ion-badge>
+          }
+          <ion-badge [color]="c.activa ? 'success' : 'medium'">
+            {{ c.activa ? textos.canchas.activa : textos.canchas.inactiva }}
+          </ion-badge>
+        </div>
+      </div>
+    </section>
+
+    <section class="metricas">
+      <app-stat-card [valor]="estadisticas().partidos" [etiqueta]="textos.camisetas.partidos" />
+      <app-stat-card [valor]="estadisticas().goles" [etiqueta]="textos.camisetas.goles" />
+      <app-stat-card
+        [valor]="estadisticas().asistencias"
+        [etiqueta]="textos.camisetas.asistencias"
+      />
+      <app-stat-card [valor]="estadisticas().victorias" [etiqueta]="textos.camisetas.victorias" />
+    </section>
+
+    <section class="bloque">
+      <h2>{{ textos.camisetas.usoPorMes }}</h2>
+      @if (chartData().labels?.length) {
+        <div class="grafico">
+          @defer (on viewport) {
+            <app-bar-chart [datos]="chartData()" [opciones]="chartOptions" />
+          } @placeholder {
+            <div class="grafico__placeholder" aria-hidden="true"></div>
+          } @loading (minimum 200ms) {
+            <div class="grafico__placeholder" aria-hidden="true">
+              <ion-spinner></ion-spinner>
+            </div>
+          }
+        </div>
+      } @else {
+        <ion-note>{{ textos.camisetas.sinUso }}</ion-note>
+      }
+    </section>
+
+    <section class="bloque">
+      <h2>{{ textos.camisetas.temporada }}</h2>
+      <p>{{ c.temporada || textos.comun.sinDatos }}</p>
+      <h2>{{ textos.camisetas.estadoFisico }}</h2>
+      <p>{{ c.estadoFisico || textos.comun.sinDatos }}</p>
+      <h2>{{ textos.camisetas.fechaCompra }}</h2>
+      <p>{{ c.fechaCompra || textos.comun.sinDatos }}</p>
+      <h2>{{ textos.camisetas.costo }}</h2>
+      <p>{{ c.costoCentavos | dinero }}</p>
+      <h2>{{ textos.camisetas.proveedor }}</h2>
+      <p>{{ c.proveedor || textos.comun.sinDatos }}</p>
+      @if (c.fueRegalo) {
+        <h2>{{ textos.camisetas.regaloDe }}</h2>
+        <p>{{ c.regaloDe || textos.comun.sinDatos }}</p>
+      }
+      @if (c.observaciones) {
+        <h2>{{ textos.camisetas.observaciones }}</h2>
+        <p>{{ c.observaciones }}</p>
+      }
+    </section>
+
+    <section class="acciones">
+      @if (c.predeterminada) {
+        <ion-button fill="outline" (click)="quitarPredeterminada()">
+          {{ textos.camisetas.quitarPredeterminada }}
+        </ion-button>
+      } @else {
+        <ion-button fill="outline" (click)="marcarPredeterminada()">
+          {{ textos.camisetas.predeterminadaAccion }}
+        </ion-button>
+      }
+      <ion-toggle [checked]="c.activa" (ionChange)="cambiarActiva($event.detail.checked)">
+        {{ textos.canchas.activa }}
+      </ion-toggle>
+      <ion-button color="danger" fill="outline" (click)="eliminar()">
+        {{ textos.comun.eliminar }}
+      </ion-button>
+    </section>
+    @defer (on viewport) {
+      <app-photo-picker [entidadTipo]="'camiseta'" [entidadId]="c.id" [maximo]="2" />
+    } @placeholder {
+      <div></div>
+    }
+  }
+</ion-content>

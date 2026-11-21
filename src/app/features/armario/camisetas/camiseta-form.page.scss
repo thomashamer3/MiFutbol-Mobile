@@ -1,0 +1,13 @@
+.centrado {
+  display: flex;
+  justify-content: center;
+  min-height: 50vh;
+  align-items: center;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-bottom: 2rem;
+}

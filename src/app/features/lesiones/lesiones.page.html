@@ -1,0 +1,51 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/mas"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ textos.lesiones.titulo }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  @if (cargando()) {
+    <div class="mf-spinner"><ion-spinner></ion-spinner></div>
+  } @else if (error()) {
+    <div class="mf-empty">
+      <ion-note color="danger">{{ error() }}</ion-note>
+      <ion-button fill="clear" (click)="cargar()">{{ textos.comun.reintentar }}</ion-button>
+    </div>
+  } @else if (lesiones().length === 0) {
+    <div class="mf-empty">
+      <span class="mf-empty__icon" aria-hidden="true">
+        <ion-icon name="bandage-outline"></ion-icon>
+      </span>
+      <h2>{{ textos.lesiones.vacio }}</h2>
+      <p>{{ textos.lesiones.vacioDetalle }}</p>
+      <ion-button routerLink="/tabs/mas/lesiones/nueva">{{ textos.lesiones.nueva }}</ion-button>
+    </div>
+  } @else {
+    <ion-list class="mf-list">
+      @for (lesion of lesiones(); track lesion.id) {
+        <ion-item button (click)="abrir(lesion)">
+          <ion-icon slot="start" name="bandage-outline" aria-hidden="true"></ion-icon>
+          <ion-label>
+            <h2>{{ lesion.tipo }}</h2>
+            <p>{{ lesion.fecha | fechaPartido }}</p>
+            <p>{{ lesion.descripcion }}</p>
+          </ion-label>
+          <ion-badge slot="end" [color]="lesion.estado === 'Activa' ? 'warning' : 'success'">
+            {{ lesion.estado }}
+          </ion-badge>
+        </ion-item>
+      }
+    </ion-list>
+  }
+
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button routerLink="/tabs/mas/lesiones/nueva" [attr.aria-label]="textos.lesiones.nueva">
+      <ion-icon name="add-outline"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+</ion-content>
+

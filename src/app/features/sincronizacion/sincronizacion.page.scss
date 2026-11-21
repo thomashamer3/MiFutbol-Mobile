@@ -1,0 +1,38 @@
+.detalle {
+  margin-bottom: 1rem;
+  color: var(--ion-color-medium);
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.estado {
+  margin-bottom: 1rem;
+}
+
+.estado p {
+  margin: 0.25rem 0;
+}
+
+.acciones {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.conflictos {
+  margin-top: 1.5rem;
+}
+
+.conflictos h2 {
+  font-size: 1rem;
+}
+
+.conflictos p {
+  color: var(--ion-color-medium);
+  font-size: 0.85rem;
+}

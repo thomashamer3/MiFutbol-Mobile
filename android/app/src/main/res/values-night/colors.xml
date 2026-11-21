@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Modo oscuro: el splash usa el mismo fondo que la app (variable CSS mf-bg oscura). -->
+    <color name="mifutbol_splash_bg">#0E130C</color>
+</resources>

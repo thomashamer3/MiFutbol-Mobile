@@ -1,0 +1,92 @@
+.centrado {
+  display: flex;
+  justify-content: center;
+  min-height: 50vh;
+  align-items: center;
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding-bottom: 1rem;
+}
+
+form h2 {
+  margin: 0.5rem 0 0;
+  font-size: 1rem;
+}
+
+.seccion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.75rem 0.25rem 1rem;
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+}
+
+.etiqueta {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--ion-color-medium);
+}
+
+.clima {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+
+.clima p {
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.dia {
+  margin-top: -0.35rem;
+  font-size: 0.85rem;
+}
+
+.clima__datos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.35rem 0.75rem;
+  font-size: 0.85rem;
+}
+
+.clima__datos span {
+  display: flex;
+  flex-direction: column;
+  color: var(--ion-color-medium);
+}
+
+.clima__datos strong {
+  color: var(--ion-color-dark);
+  font-size: 0.95rem;
+}
+
+.prerequisito {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 2rem;
+  text-align: center;
+}
+
+.prerequisito p {
+  color: var(--ion-color-medium);
+}
+
+.acciones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  padding: 0.5rem;
+}

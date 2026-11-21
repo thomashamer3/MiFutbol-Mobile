@@ -1,3 +1,19 @@
 <ion-app>
+  @if (baseDatosNoDisponible()) {
+    <div class="mf-aviso-db" role="alert" data-testid="aviso-db">
+      <div class="mf-aviso-db__texto">
+        <strong>Base de datos local no disponible</strong>
+        <span>{{ mensajeBaseDatos() }}</span>
+      </div>
+      <button
+        type="button"
+        class="mf-aviso-db__accion"
+        [disabled]="reintentando()"
+        (click)="reintentar()"
+      >
+        {{ reintentando() ? 'Reintentando…' : 'Reintentar' }}
+      </button>
+    </div>
+  }
   <ion-router-outlet></ion-router-outlet>
 </ion-app>

@@ -1,0 +1,73 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/mas"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ textos.canchas.titulo }}</ion-title>
+    <ion-button
+      slot="end"
+      fill="clear"
+      [color]="incluirInactivas() ? 'primary' : 'medium'"
+      (click)="alternarInactivas()"
+    >
+      {{ textos.canchas.mostrarInactivas }}
+    </ion-button>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-searchbar
+      [placeholder]="textos.canchas.buscar"
+      [attr.aria-label]="textos.canchas.buscar"
+      [debounce]="250"
+      (ionInput)="buscar($event.detail.value ?? '')"
+    ></ion-searchbar>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content>
+  @if (cargando()) {
+    <div class="mf-spinner"><ion-spinner></ion-spinner></div>
+  } @else if (error()) {
+    <div class="mf-empty">
+      <ion-note color="danger">{{ error() }}</ion-note>
+      <ion-button fill="clear" (click)="cargar()">{{ textos.comun.reintentar }}</ion-button>
+    </div>
+  } @else if (canchas().length === 0) {
+    <div class="mf-empty">
+      <span class="mf-empty__icon" aria-hidden="true">
+        <ion-icon name="location-outline"></ion-icon>
+      </span>
+      <h2>{{ textos.canchas.vacio }}</h2>
+      <p>{{ textos.canchas.vacioDetalle }}</p>
+      <ion-button routerLink="/tabs/mas/canchas/nueva">{{ textos.canchas.nueva }}</ion-button>
+    </div>
+  } @else {
+    <ion-list>
+      @for (cancha of canchas(); track cancha.id) {
+        <ion-item button [routerLink]="['/tabs/mas/canchas', cancha.id]">
+          @if (thumbs()[cancha.id]) {
+            <ion-thumbnail slot="start">
+              <ion-img [src]="thumbs()[cancha.id]" [alt]="cancha.nombre"></ion-img>
+            </ion-thumbnail>
+          } @else {
+            <ion-icon slot="start" name="location-outline" aria-hidden="true"></ion-icon>
+          }
+          <ion-label>
+            <h2>{{ cancha.nombre }}</h2>
+            <p>
+              {{ cancha.localidad || cancha.direccion || textos.comun.sinDatos }}
+            </p>
+          </ion-label>
+          <ion-badge slot="end" [color]="cancha.activa ? 'success' : 'medium'">
+            {{ cancha.activa ? textos.canchas.activa : textos.canchas.inactiva }}
+          </ion-badge>
+        </ion-item>
+      }
+    </ion-list>
+  }
+
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button routerLink="/tabs/mas/canchas/nueva" [attr.aria-label]="textos.canchas.nueva">
+      <ion-icon name="add-outline"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+</ion-content>

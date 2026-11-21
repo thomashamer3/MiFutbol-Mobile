@@ -1,0 +1,114 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/mas"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ textos.finanzas.titulo }}</ion-title>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-input
+      type="month"
+      [label]="textos.finanzas.mes"
+      labelPlacement="start"
+      [value]="mes()"
+      (ionChange)="cambiarMes($event.detail.value ?? '')"
+    ></ion-input>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (cargando()) {
+    <div class="mf-spinner"><ion-spinner></ion-spinner></div>
+  } @else if (error()) {
+    <div class="mf-empty">
+      <ion-note color="danger">{{ error() }}</ion-note>
+      <ion-button fill="clear" (click)="cargar()">{{ textos.comun.reintentar }}</ion-button>
+    </div>
+  } @else {
+    @if (resumen(); as r) {
+      <section class="resumen">
+        <div>
+          <span>{{ textos.finanzas.ingresos }}</span>
+          <strong>{{ r.ingresosCentavos | dinero }}</strong>
+        </div>
+        <div>
+          <span>{{ textos.finanzas.gastos }}</span>
+          <strong>{{ r.gastosCentavos | dinero }}</strong>
+        </div>
+        <div>
+          <span>{{ textos.finanzas.balance }}</span>
+          <strong>{{ r.balanceCentavos | dinero }}</strong>
+        </div>
+      </section>
+
+      <section class="presupuesto" aria-label="Presupuesto mensual">
+        <div class="presupuesto-cabecera">
+          <div>
+            <h2>{{ textos.finanzas.presupuesto }}</h2>
+            <p>{{ textos.finanzas.presupuestoDetalle }}</p>
+          </div>
+          <strong>{{ r.presupuestoCentavos | dinero }}</strong>
+        </div>
+        <div class="presupuesto-editor">
+          <ion-input
+            type="number"
+            inputmode="decimal"
+            min="0"
+            [label]="textos.finanzas.presupuesto"
+            labelPlacement="floating"
+            fill="outline"
+            [value]="presupuestoPesos()"
+            (ionInput)="cambiarPresupuesto($event.detail.value)"
+          ></ion-input>
+          <ion-button
+            [disabled]="guardandoPresupuesto()"
+            (click)="guardarPresupuesto()"
+          >
+            {{ textos.finanzas.guardarPresupuesto }}
+          </ion-button>
+        </div>
+        <ion-progress-bar
+          [value]="r.porcentajePresupuesto"
+          [color]="r.porcentajePresupuesto >= 1 ? 'danger' : 'primary'"
+        ></ion-progress-bar>
+        <div class="presupuesto-detalle">
+          <span>{{ textos.finanzas.gastado }}: {{ r.gastosCentavos | dinero }}</span>
+          <span [class.excedido]="r.restanteCentavos < 0">
+            {{ textos.finanzas.restante }}: {{ r.restanteCentavos | dinero }}
+          </span>
+        </div>
+      </section>
+    }
+
+    @if (movimientos().length === 0) {
+      <div class="mf-empty">
+        <span class="mf-empty__icon" aria-hidden="true">
+          <ion-icon name="wallet-outline"></ion-icon>
+        </span>
+        <h2>{{ textos.finanzas.vacio }}</h2>
+        <p>{{ textos.finanzas.vacioDetalle }}</p>
+        <ion-button routerLink="/tabs/mas/finanzas/nueva">{{ textos.finanzas.nuevo }}</ion-button>
+      </div>
+    } @else {
+      <ion-list>
+        @for (movimiento of movimientos(); track movimiento.id) {
+          <ion-item button (click)="abrir(movimiento)">
+            <ion-label>
+              <h2>{{ movimiento.descripcion }}</h2>
+              <p>{{ movimiento.fecha | fechaPartido }}</p>
+            </ion-label>
+            <ion-badge slot="end" [color]="movimiento.tipo === 2 ? 'success' : 'danger'">
+              {{ movimiento.montoCentavos | dinero }}
+            </ion-badge>
+          </ion-item>
+        }
+      </ion-list>
+    }
+  }
+
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button routerLink="/tabs/mas/finanzas/nueva" [attr.aria-label]="textos.finanzas.nuevo">
+      <ion-icon name="add-outline"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+</ion-content>

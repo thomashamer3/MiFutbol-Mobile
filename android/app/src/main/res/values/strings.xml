@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MiFutbolMobile</string>
+    <string name="title_activity_main">MiFutbolMobile</string>
+    <string name="package_name">com.mifutbol.mobile</string>
+    <string name="custom_url_scheme">com.mifutbol.mobile</string>
+</resources>

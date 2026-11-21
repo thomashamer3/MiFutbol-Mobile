@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Base application theme. -->
+    <style name="AppTheme" parent="Theme.AppCompat.Light.DarkActionBar">
+        <!-- Customize your theme here. -->
+        <item name="colorPrimary">@color/colorPrimary</item>
+        <item name="colorPrimaryDark">@color/colorPrimaryDark</item>
+        <item name="colorAccent">@color/colorAccent</item>
+    </style>
+
+    <style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:background">@null</item>
+    </style>
+
+
+    <!-- Tema de la ventana de arranque (starting window).
+         Android 12+ (API 31+) ignora android:windowBackground y dibuja el splash
+         del sistema con windowSplashScreen*; por eso se declaran ambos caminos.
+         postSplashScreenTheme es obligatorio para androidx.core.splashscreen:
+         indica a que tema se pasa al terminar el splash (si mas adelante se
+         instala @capacitor/splash-screen, ya queda configurado). -->
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
+        <!-- Android 12+ : fondo + icono del splash del sistema -->
+        <item name="windowSplashScreenBackground">@color/mifutbol_splash_bg</item>
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <item name="windowSplashScreenAnimationDuration">200</item>
+        <!-- Tema destino cuando el splash se retira (requerido por core-splashscreen) -->
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
+        <!-- Android < 12 : imagen de splash como fondo de la ventana de arranque.
+             Antes solo estaba en android:background (fondo de vistas), por lo que
+             la ventana inicial mostraba el splash generico de la libreria. -->
+        <item name="android:windowBackground">@drawable/splash</item>
+        <item name="android:background">@drawable/splash</item>
+    </style>
+</resources>

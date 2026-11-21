@@ -1,0 +1,102 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-segment value="camisetas" (ionChange)="cambiarSeccion($event.detail.value)">
+      <ion-segment-button value="camisetas">
+        <ion-label>{{ textos.armario.camisetas }}</ion-label>
+      </ion-segment-button>
+      <ion-segment-button value="botines">
+        <ion-label>{{ textos.armario.botines }}</ion-label>
+      </ion-segment-button>
+    </ion-segment>
+    <ion-buttons slot="end">
+      <ion-button
+        [color]="incluirInactivas() ? 'primary' : 'medium'"
+        [attr.aria-label]="textos.camisetas.mostrarInactivas"
+        [attr.aria-pressed]="incluirInactivas()"
+        (click)="alternarInactivas()"
+      >
+        <ion-icon slot="icon-only" [name]="incluirInactivas() ? 'eye-outline' : 'eye-off-outline'"></ion-icon>
+      </ion-button>
+      <ion-button [attr.aria-label]="textos.camisetas.sortear" (click)="sortear()">
+        <ion-icon slot="icon-only" name="shuffle-outline"></ion-icon>
+      </ion-button>
+      <ion-button [attr.aria-label]="textos.camisetas.reiniciarSorteo" (click)="reiniciarSorteo()">
+        <ion-icon slot="icon-only" name="refresh-outline"></ion-icon>
+      </ion-button>
+    </ion-buttons>
+  </ion-toolbar>
+  <ion-toolbar>
+    <ion-searchbar
+      [placeholder]="textos.camisetas.buscar"
+      [attr.aria-label]="textos.camisetas.buscar"
+      [debounce]="250"
+      (ionInput)="buscar($event.detail.value ?? '')"
+    ></ion-searchbar>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (cargando()) {
+    <div class="mf-spinner"><ion-spinner></ion-spinner></div>
+  } @else if (error()) {
+    <div class="mf-empty">
+      <ion-note color="danger">{{ error() }}</ion-note>
+      <ion-button fill="clear" (click)="cargar()">{{ textos.comun.reintentar }}</ion-button>
+    </div>
+  } @else if (camisetas().length === 0) {
+    <div class="mf-empty">
+      <span class="mf-empty__icon" aria-hidden="true">
+        <ion-icon name="shirt-outline"></ion-icon>
+      </span>
+      <h2>{{ textos.camisetas.vacio }}</h2>
+      <p>{{ textos.camisetas.vacioDetalle }}</p>
+      <ion-button routerLink="/tabs/armario/camisetas/nueva">
+        {{ textos.camisetas.nueva }}
+      </ion-button>
+    </div>
+  } @else {
+    <div class="grilla">
+      @for (camiseta of camisetas(); track camiseta.id) {
+        <ion-card button (click)="abrir(camiseta)">
+          <div
+            class="imagenes"
+            [class.imagenes--unica]="(thumbs()[camiseta.id]?.length ?? 0) <= 1"
+          >
+            @for (foto of thumbs()[camiseta.id] ?? []; track foto) {
+              <img [src]="foto" [alt]="camiseta.nombre" loading="lazy" decoding="async" />
+            } @empty {
+              <div
+                class="color"
+                [style.background]="camiseta.colorPrincipal || 'var(--ion-color-step-200)'"
+              ></div>
+            }
+          </div>
+          <ion-card-content>
+            <h2>{{ camiseta.nombre }}</h2>
+            <p>{{ camiseta.marca || camiseta.modelo || textos.comun.sinDatos }}</p>
+            <div class="badges">
+              @if (camiseta.predeterminada) {
+                <ion-badge color="primary">{{ textos.camisetas.predeterminada }}</ion-badge>
+              }
+              @if (!camiseta.activa) {
+                <ion-badge color="medium">{{ textos.canchas.inactiva }}</ion-badge>
+              }
+            </div>
+            @if (camiseta.costoCentavos > 0) {
+              <ion-note>{{ camiseta.costoCentavos | dinero }}</ion-note>
+            }
+          </ion-card-content>
+        </ion-card>
+      }
+    </div>
+  }
+
+  <ion-fab slot="fixed" vertical="bottom" horizontal="end">
+    <ion-fab-button
+      routerLink="/tabs/armario/camisetas/nueva"
+      [attr.aria-label]="textos.camisetas.nueva"
+    >
+      <ion-icon name="add-outline"></ion-icon>
+    </ion-fab-button>
+  </ion-fab>
+</ion-content>

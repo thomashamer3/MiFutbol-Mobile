@@ -1,0 +1,77 @@
+<ion-header>
+  <ion-toolbar>
+    <ion-buttons slot="start">
+      <ion-back-button defaultHref="/tabs/mas/finanzas" text="Finanzas"></ion-back-button>
+    </ion-buttons>
+    <ion-title>{{ esEdicion() ? textos.finanzas.editar : textos.finanzas.nuevo }}</ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content class="ion-padding">
+  @if (cargando()) {
+    <div class="mf-spinner"><ion-spinner></ion-spinner></div>
+  } @else {
+    <form [formGroup]="form">
+      <ion-select
+        formControlName="tipo"
+        [label]="textos.finanzas.tipo"
+        labelPlacement="floating"
+        fill="outline"
+      >
+        <ion-select-option [value]="1">{{ textos.finanzas.gasto }}</ion-select-option>
+        <ion-select-option [value]="2">{{ textos.finanzas.ingreso }}</ion-select-option>
+      </ion-select>
+      <ion-select
+        formControlName="categoria"
+        [label]="textos.finanzas.categoria"
+        labelPlacement="floating"
+        fill="outline"
+      >
+        @for (categoria of categorias; track categoria.valor) {
+          <ion-select-option [value]="categoria.valor">{{ categoria.etiqueta }}</ion-select-option>
+        }
+      </ion-select>
+      <ion-input
+        formControlName="descripcion"
+        [label]="textos.finanzas.descripcion"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+      <ion-input
+        formControlName="fecha"
+        type="date"
+        [label]="textos.finanzas.fecha"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+      <ion-input
+        formControlName="monto"
+        type="number"
+        inputmode="decimal"
+        [label]="textos.finanzas.monto"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+      <ion-input
+        formControlName="itemEspecifico"
+        [label]="textos.finanzas.item"
+        labelPlacement="floating"
+        fill="outline"
+      ></ion-input>
+    </form>
+
+    @if (movimiento()) {
+      <ion-button color="danger" fill="outline" expand="block" (click)="eliminar()">
+        {{ textos.comun.eliminar }}
+      </ion-button>
+    }
+  }
+</ion-content>
+
+<ion-footer>
+  <ion-toolbar>
+    <ion-button expand="block" [disabled]="guardando()" (click)="guardar()">
+      {{ textos.comun.guardar }}
+    </ion-button>
+  </ion-toolbar>
+</ion-footer>
