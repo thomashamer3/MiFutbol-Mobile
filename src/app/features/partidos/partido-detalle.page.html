@@ -266,6 +266,14 @@
         </section>
       }
 
+      <div class="panel">
+        @defer (on viewport) {
+          <app-photo-picker [entidadTipo]="'partido'" [entidadId]="p.id" [maximo]="3" />
+        } @placeholder {
+          <div></div>
+        }
+      </div>
+
       <section class="acciones">
         <ion-button [fill]="p.favorito ? 'solid' : 'outline'" (click)="cambiarFavorito()">
           <ion-icon slot="start" [name]="p.favorito ? 'star' : 'star-outline'" aria-hidden="true"></ion-icon>
@@ -280,12 +288,6 @@
           {{ textos.comun.eliminar }}
         </ion-button>
       </section>
-
-      @defer (on viewport) {
-        <app-photo-picker [entidadTipo]="'partido'" [entidadId]="p.id" [maximo]="3" />
-      } @placeholder {
-        <div></div>
-      }
     </article>
   }
 </ion-content>

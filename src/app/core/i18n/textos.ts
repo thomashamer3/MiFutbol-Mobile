@@ -118,6 +118,7 @@ export const TEXTOS = {
   },
   camisetas: {
     titulo: 'Camisetas',
+    detalle: 'Detalle de camiseta',
     nueva: 'Nueva camiseta',
     editar: 'Editar camiseta',
     buscar: 'Buscar camiseta',

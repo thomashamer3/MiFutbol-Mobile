@@ -108,3 +108,8 @@ ion-modal.visor {
   color: #fff;
   font-size: 0.85rem;
 }
+
+/* Dentro de un panel (detalle de partido) el panel ya da el aire de arriba. */
+:host-context(.panel) .fotos {
+  margin-top: 0;
+}

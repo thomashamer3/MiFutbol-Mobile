@@ -7,6 +7,13 @@ h2 {
   font-size: 1rem;
 }
 
+/* Subtítulo dentro de Backup: era más grande que el título de su sección. */
+h3 {
+  margin: 1.25rem 0 0.35rem;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+
 form {
   display: flex;
   flex-direction: column;

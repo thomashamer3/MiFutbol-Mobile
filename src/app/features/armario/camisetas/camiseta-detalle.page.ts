@@ -8,17 +8,21 @@ import {
   IonButtons,
   IonContent,
   IonHeader,
+  IonIcon,
   IonNote,
   IonSpinner,
   IonTitle,
   IonToggle,
   IonToolbar,
 } from '@ionic/angular';
+import { addIcons } from 'ionicons';
+import { shirtOutline } from 'ionicons/icons';
 
 import {
   CamisetaRepository,
   EstadisticasCamiseta,
 } from '../../../core/db/repositories/camiseta.repository';
+import { etiquetasMes } from '../../../core/utils/fechas';
 import { TEXTOS } from '../../../core/i18n/textos';
 import { Camiseta } from '../../../shared/models/entidades';
 import { BarChartComponent } from '../../../shared/ui/bar-chart/bar-chart.component';
@@ -40,6 +44,7 @@ import { PhotoPickerComponent } from '../../../shared/ui/photo-picker.component'
     IonBackButton,
     IonButton,
     IonBadge,
+    IonIcon,
     IonNote,
     IonSpinner,
     IonToggle,
@@ -64,7 +69,10 @@ export class CamisetaDetallePage {
     responsive: true,
     maintainAspectRatio: false,
     plugins: { legend: { display: false } },
-    scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+    scales: {
+      x: { grid: { display: false }, ticks: { maxRotation: 0 } },
+      y: { beginAtZero: true, ticks: { precision: 0 } },
+    },
   };
   readonly estadisticas = signal<EstadisticasCamiseta>({
     partidos: 0,
@@ -75,6 +83,10 @@ export class CamisetaDetallePage {
   readonly cargando = signal(true);
   readonly error = signal<string | null>(null);
   readonly idNumerico = computed(() => Number(this.id()));
+
+  constructor() {
+    addIcons({ shirtOutline });
+  }
 
   // ionViewWillEnter y no ngOnInit: al volver del formulario Ionic reutiliza esta vista.
   ionViewWillEnter(): void {
@@ -95,7 +107,7 @@ export class CamisetaDetallePage {
       this.estadisticas.set(await this.repo.estadisticas(camiseta.id));
       const uso = await this.repo.usoPorMes(camiseta.id);
       this.chartData.set({
-        labels: uso.map((item) => item.mes),
+        labels: etiquetasMes(uso.map((item) => item.mes)),
         datasets: [
           {
             data: uso.map((item) => item.partidos),
@@ -103,6 +115,8 @@ export class CamisetaDetallePage {
             backgroundColor:
               getComputedStyle(document.documentElement).getPropertyValue('--mf-brand').trim() ||
               '#3880ff',
+            borderRadius: 4,
+            maxBarThickness: 28,
           },
         ],
       });

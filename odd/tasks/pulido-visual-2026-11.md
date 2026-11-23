@@ -28,9 +28,10 @@
 - Extra (hallazgo en verificación): texto de VICTORIA/EMPATE/DERROTA tenía 2,8–3,6:1 sobre su fondo suave → tokens `--mf-*-ink` (≥4,7:1) en claro; en oscuro iguales al tono base (6,2–7,3:1).
 - V: 116 tests en verde (24 archivos), lint limpio, build OK (initial 1,47 MB). Navegador 393/360 px, claro/oscuro, 28 partidos importados: 0 errores ni warnings de consola.
 
-**Pendiente / no tocado:** la sección Fotos del detalle sigue fuera de un panel (el componente se usa también en camiseta/cancha); el centrado vertical de Inicio deja aire arriba en pantallas muy altas (pedido previo del usuario: centrar).
+**Pendiente / no tocado:** el centrado vertical de Inicio deja aire arriba en pantallas muy altas (pedido previo del usuario: centrar).
 **Siguiente paso:** probarlo en el teléfono (APK nuevo) y, si se quiere seguir, `/impeccable init` para dejar PRODUCT.md/DESIGN.md.
 
 ## Segunda pasada (Impeccable v4.10.0)
 - Hecho: Recordatorios (acciones con ícono, título ya no se parte), márgenes de listas directas en ion-content, back button solo flecha en toda la app, Editar en clear (cancha/camiseta/equipo), footer del formulario de partido en 2 columnas, lesiones con fecha sin hora y estado en Title Case, Carrera ('Historial', oculta 'Sin datos · Sin datos'). 116 tests, lint y build OK. Sin verificación visual de esta tanda.
-- Pendiente: Resumen para compartir muestra '2.66'; Ajustes 'Importar JSON' (h3) más grande que las secciones; gráfico de la camiseta con '2026-11' y barra gigante; Finanzas: selector de mes pegado al borde y etiqueta de presupuesto cortada.
+- Hecho (cierre): Resumen para compartir con `NumeroPipe` ('2,66'); Ajustes h3 0,9rem/650 bajo el h2 de 1rem; gráfico de camiseta con `etiquetasMes`, radio 4, grosor máx. 28, sin grilla vertical; Finanzas: selector de mes con `--padding-start/end: 1rem` y editor de presupuesto apilado ≤480px. Verificado en navegador (393 claro, 360 oscuro) incluida la tanda anterior; 116 tests, lint y build OK (initial 1,47 MB).
+- Hecho (final): detalle de camiseta con ícono de camiseta en el cuadro de color y título 'Detalle de camiseta'; fotos del detalle de partido dentro de un `.panel` y antes de las acciones (Eliminar queda último); photo-picker sin margen superior dentro de `.panel` (`:host-context`). Verificado 393 claro / 360 oscuro. 116 tests, lint, build OK. APK debug regenerado (android/app/build/outputs/apk/debug/app-debug.apk, 2026-11-22 16:44).

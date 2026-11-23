@@ -3,7 +3,7 @@
     <ion-buttons slot="start">
       <ion-back-button defaultHref="/tabs/armario/camisetas" text="Camisetas"></ion-back-button>
     </ion-buttons>
-    <ion-title>{{ textos.camisetas.titulo }}</ion-title>
+    <ion-title>{{ textos.camisetas.detalle }}</ion-title>
     @if (camiseta(); as c) {
       <ion-button slot="end" fill="clear" [routerLink]="['/tabs/armario/camisetas', c.id, 'editar']">
         {{ textos.comun.editar }}
@@ -21,8 +21,10 @@
     <section class="encabezado">
       <div
         class="color"
-        [style.background]="c.colorPrincipal || 'var(--ion-color-step-200)'"
-      ></div>
+        [style.background]="c.colorPrincipal || null"
+      >
+        <ion-icon name="shirt-outline" aria-hidden="true"></ion-icon>
+      </div>
       <div>
         <h1>{{ c.nombre }}</h1>
         <p>{{ c.marca || textos.comun.sinDatos }} {{ c.modelo }}</p>

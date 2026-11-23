@@ -57,6 +57,20 @@
 
 .presupuesto-editor ion-input {
   flex: 1;
+  min-width: 0;
+}
+
+/* En pantallas angostas el botón pasa abajo: si no, la etiqueta del campo se cortaba. */
+@media (max-width: 480px) {
+  .presupuesto-editor {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.selector-mes {
+  --padding-start: 1rem;
+  --padding-end: 1rem;
 }
 
 .presupuesto-detalle {

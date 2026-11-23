@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { Directory, Filesystem } from '@capacitor/filesystem';
 import { Share } from '@capacitor/share';
 
+import { NumeroPipe } from '../../shared/pipes/numero.pipe';
 import { ResumenEstadisticas } from '../db/repositories/stats.repository';
 
 @Injectable({ providedIn: 'root' })
@@ -34,7 +35,7 @@ export class SummaryService {
       { etiqueta: 'Goles', valor: String(resumen.goles) },
       { etiqueta: 'Asistencias', valor: String(resumen.asistencias) },
       { etiqueta: 'Victorias', valor: `${resumen.porcentajeVictorias}%` },
-      { etiqueta: 'Promedio (G+A)', valor: String(resumen.promedioGolesAsistencias) },
+      { etiqueta: 'Promedio (G+A)', valor: new NumeroPipe().transform(resumen.promedioGolesAsistencias) },
       { etiqueta: 'Mejor racha', valor: String(resumen.mejorRacha) },
     ];
 
