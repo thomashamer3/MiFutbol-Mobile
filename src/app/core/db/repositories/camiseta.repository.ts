@@ -18,6 +18,8 @@ export interface EstadisticasCamiseta {
   goles: number;
   asistencias: number;
   victorias: number;
+  empates: number;
+  derrotas: number;
 }
 
 export interface UsoCamisetaPorMes {
@@ -257,7 +259,9 @@ export class CamisetaRepository {
         COUNT(*) AS partidos,
         COALESCE(SUM(goles), 0) AS goles,
         COALESCE(SUM(asistencias), 0) AS asistencias,
-        COALESCE(SUM(CASE WHEN resultado = 1 THEN 1 ELSE 0 END), 0) AS victorias
+        COALESCE(SUM(CASE WHEN resultado = 1 THEN 1 ELSE 0 END), 0) AS victorias,
+        COALESCE(SUM(CASE WHEN resultado = 2 THEN 1 ELSE 0 END), 0) AS empates,
+        COALESCE(SUM(CASE WHEN resultado = 3 THEN 1 ELSE 0 END), 0) AS derrotas
        FROM partido
        WHERE camiseta_id = ? AND eliminado = 0 AND estado = 'finalizado';`,
       [id],
@@ -268,6 +272,8 @@ export class CamisetaRepository {
       goles: fila ? numero(fila, 'goles') : 0,
       asistencias: fila ? numero(fila, 'asistencias') : 0,
       victorias: fila ? numero(fila, 'victorias') : 0,
+      empates: fila ? numero(fila, 'empates') : 0,
+      derrotas: fila ? numero(fila, 'derrotas') : 0,
     };
   }
 

@@ -154,6 +154,8 @@ export const TEXTOS = {
     goles: 'Goles',
     asistencias: 'Asistencias',
     victorias: 'Victorias',
+    empates: 'Empates',
+    derrotas: 'Derrotas',
     usoPorMes: 'Uso por mes',
     sinUso: 'Todavía no hay partidos con esta camiseta.',
     eliminarTitulo: 'Eliminar camiseta',

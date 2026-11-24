@@ -41,12 +41,14 @@
 
     <section class="metricas">
       <app-stat-card [valor]="estadisticas().partidos" [etiqueta]="textos.camisetas.partidos" />
+      <app-stat-card [valor]="estadisticas().victorias" [etiqueta]="textos.camisetas.victorias" />
+      <app-stat-card [valor]="estadisticas().empates" [etiqueta]="textos.camisetas.empates" />
+      <app-stat-card [valor]="estadisticas().derrotas" [etiqueta]="textos.camisetas.derrotas" />
       <app-stat-card [valor]="estadisticas().goles" [etiqueta]="textos.camisetas.goles" />
       <app-stat-card
         [valor]="estadisticas().asistencias"
         [etiqueta]="textos.camisetas.asistencias"
       />
-      <app-stat-card [valor]="estadisticas().victorias" [etiqueta]="textos.camisetas.victorias" />
     </section>
 
     <section class="bloque">

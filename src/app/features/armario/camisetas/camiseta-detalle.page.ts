@@ -79,6 +79,8 @@ export class CamisetaDetallePage {
     goles: 0,
     asistencias: 0,
     victorias: 0,
+    empates: 0,
+    derrotas: 0,
   });
   readonly cargando = signal(true);
   readonly error = signal<string | null>(null);
