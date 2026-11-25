@@ -2,17 +2,21 @@ import initSqlJs from 'sql.js/dist/sql-asm.js';
 import type { BaseSqlJs, SqlJsStatic } from 'sql.js';
 import { beforeAll, describe, expect, it } from 'vitest';
 
+import { aInputFechaHora } from '../utils/fechas';
+
 import {
   INDICES_ESQUEMA,
   MARCAR_VERSION_1,
   MARCAR_VERSION_2,
   MARCAR_VERSION_3,
   MARCAR_VERSION_4,
+  MARCAR_VERSION_5,
   MIGRACION_1,
   MIGRACION_2,
   MIGRACION_3,
   MIGRACION_4,
   MIGRACION_4_FTS,
+  MIGRACION_5,
   PRAGMAS,
   TABLAS_MIGRACION_1,
 } from './schema';
@@ -113,6 +117,58 @@ describe('esquema real ejecutado en SQLite (sql.js)', () => {
     );
     const detalle = (filas[0]?.values ?? []).map((fila) => String(fila[3])).join(' | ');
     expect(detalle).toContain('idx_partido_estado_fecha');
+
+    db.close();
+  });
+
+  it('V5 agrega sync_base/sync_payload, normaliza fecha_hora mezclada y encola los finalizados', () => {
+    const db = crearBase();
+    migrarHastaV3(db);
+    db.exec([...MIGRACION_4, MARCAR_VERSION_4].join('\n'));
+    db.exec(SQL_CANCHA);
+    db.exec(SQL_CAMISETA);
+    const fechas: [string, string, string][] = [
+      ['p-utc', '2026-10-20T20:00:00.000Z', 'finalizado'],
+      ['p-offset', '2026-10-20T18:00:00-03:00', 'finalizado'],
+      ['p-espacio', '2026-10-20 21:30:00', 'finalizado'],
+      ['p-segundos', '2026-10-20T21:30:15', 'finalizado'],
+      ['p-local', '2026-10-20T21:30', 'finalizado'],
+      ['p-dia', '2026-10-20', 'borrador'],
+    ];
+    for (const [uuid, fecha, estado] of fechas) {
+      db.run(
+        "INSERT INTO partido (uuid, cancha_id, camiseta_id, fecha_hora, estado, creado_en, actualizado_en) VALUES (?, 1, 1, ?, ?, 'x', '2026-10-21T00:00:00.000Z');",
+        [uuid, fecha, estado],
+      );
+    }
+    db.exec(
+      "INSERT INTO sync_dirty (uuid, operacion, estado, creado_en, actualizado_en) VALUES ('p-dia', 'upsert', 'pendiente', 'x', 'x');" +
+        "INSERT INTO settings (clave, valor) VALUES ('sync_cursor', '2026-11-01'), ('sync_cursor_camisetas_id', 'r1');",
+    );
+
+    db.exec([...MIGRACION_5, MARCAR_VERSION_5].join('\n'));
+
+    expect(valor(db, 'PRAGMA user_version;')).toBe(5);
+    const fecha = (uuid: string) => valor(db, `SELECT fecha_hora FROM partido WHERE uuid = '${uuid}';`);
+    // Lo que tenía zona pasa a la hora local del dispositivo; lo demás se recorta.
+    expect(fecha('p-utc')).toBe(aInputFechaHora('2026-10-20T20:00:00.000Z'));
+    expect(fecha('p-offset')).toBe(aInputFechaHora('2026-10-20T18:00:00-03:00'));
+    expect(fecha('p-espacio')).toBe('2026-10-20T21:30');
+    expect(fecha('p-segundos')).toBe('2026-10-20T21:30');
+    expect(fecha('p-local')).toBe('2026-10-20T21:30');
+    expect(fecha('p-dia')).toBe('2026-10-20T00:00');
+    expect(
+      valor(db, "SELECT COUNT(*) FROM partido WHERE fecha_hora NOT GLOB '????-??-??T??:??';"),
+    ).toBe(0);
+
+    for (const tabla of ['cancha', 'camiseta', 'botin', 'partido']) {
+      const columnas = (db.exec(`PRAGMA table_info(${tabla});`)[0]?.values ?? []).map((fila) => fila[1]);
+      expect(columnas).toEqual(expect.arrayContaining(['sync_base', 'sync_payload']));
+    }
+    // El servidor v2 arranca vacío: los 5 finalizados se encolan y el borrador sale de la cola.
+    expect(valor(db, 'SELECT COUNT(*) FROM sync_dirty;')).toBe(5);
+    expect(valor(db, "SELECT COUNT(*) FROM sync_dirty WHERE uuid = 'p-dia';")).toBe(0);
+    expect(valor(db, "SELECT COUNT(*) FROM settings WHERE clave LIKE 'sync_cursor%';")).toBe(0);
 
     db.close();
   });

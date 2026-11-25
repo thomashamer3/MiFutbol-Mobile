@@ -5,54 +5,26 @@ export interface ConfigSync {
   userId: string;
 }
 
-export interface RegistroRemoto {
+/** Registro de las 4 colecciones v2 (contrato, regla 1). */
+export interface RegistroPB {
   id: string;
   uuid: string;
   owner: string;
-  fecha: string;
-  rival: string;
-  goles: number;
-  asistencias: number;
-  camiseta_uuid: string;
-  camiseta_nombre: string;
   deleted: boolean;
-  payload: unknown;
   updated_at_client: string;
+  schema_version: number;
+  payload: unknown;
   updated: string;
 }
 
-export interface DatosRemotos {
+/** Lo que envía el cliente: sin owner en un PATCH. */
+export interface CuerpoPB {
   uuid: string;
-  owner: string;
-  fecha: string;
-  rival: string;
-  goles: number;
-  asistencias: number;
-  camiseta_uuid: string;
-  camiseta_nombre: string;
+  owner?: string;
   deleted: boolean;
-  payload: unknown;
   updated_at_client: string;
-}
-
-export interface RegistroEntidadRemoto {
-  id: string;
-  uuid: string;
-  owner: string;
-  nombre: string;
-  deleted: boolean;
-  payload: unknown;
-  updated_at_client: string;
-  updated: string;
-}
-
-export interface DatosEntidadRemotos {
-  uuid: string;
-  owner: string;
-  nombre: string;
-  deleted: boolean;
-  payload: unknown;
-  updated_at_client: string;
+  schema_version: number;
+  payload: Record<string, unknown>;
 }
 
 export interface SesionPocketBase {
@@ -65,6 +37,7 @@ export class PocketBaseError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    readonly datos: Record<string, { code?: string }> = {},
   ) {
     super(message);
   }
@@ -111,32 +84,14 @@ export class PocketBaseClient {
     return { token: datos.token, userId: datos.record?.id ?? '', email };
   }
 
+  /** Una página desde el cursor (regla 6); siempre página 1, el avance lo da el filtro. */
   async listar(
     url: string,
     token: string,
-    cursor = '',
-    cursorId = '',
-  ): Promise<RegistroRemoto[]> {
-    return this.listarColeccion<RegistroRemoto>(url, token, 'partidos_sync', cursor, cursorId);
-  }
-
-  async listarEntidades(
-    url: string,
-    token: string,
     coleccion: string,
     cursor = '',
     cursorId = '',
-  ): Promise<RegistroEntidadRemoto[]> {
-    return this.listarColeccion<RegistroEntidadRemoto>(url, token, coleccion, cursor, cursorId);
-  }
-
-  private async listarColeccion<T>(
-    url: string,
-    token: string,
-    coleccion: string,
-    cursor: string,
-    cursorId: string,
-  ): Promise<T[]> {
+  ): Promise<RegistroPB[]> {
     const parametros = new URLSearchParams({
       perPage: String(POR_PAGINA),
       skipTotal: '1',
@@ -150,132 +105,63 @@ export class PocketBaseClient {
       `${this.normalizar(url)}/api/collections/${coleccion}/records?${parametros.toString()}`,
       { headers: this.cabeceras(token) },
     );
-    const datos = (await respuesta.json()) as { items?: T[] };
+    const datos = (await respuesta.json()) as { items?: RegistroPB[] };
     return datos.items ?? [];
   }
 
-  async guardar(url: string, token: string, datos: DatosRemotos): Promise<RegistroRemoto> {
-    const existente = await this.buscarPorUuid(url, token, datos.uuid);
-    const cuerpo = JSON.stringify({
-      uuid: datos.uuid,
-      owner: datos.owner,
-      fecha: datos.fecha,
-      rival: datos.rival,
-      goles: datos.goles,
-      asistencias: datos.asistencias,
-      camiseta_uuid: datos.camiseta_uuid,
-      camiseta_nombre: datos.camiseta_nombre,
-      deleted: datos.deleted,
-      payload: datos.payload,
-      updated_at_client: datos.updated_at_client,
-    });
-
-    const respuesta = await this.peticion(
-      existente
-        ? `${this.normalizar(url)}/api/collections/partidos_sync/records/${existente.id}`
-        : `${this.normalizar(url)}/api/collections/partidos_sync/records`,
-      {
-        method: existente ? 'PATCH' : 'POST',
-        headers: { ...this.cabeceras(token), 'Content-Type': 'application/json' },
-        body: cuerpo,
-      },
-    );
-    return (await respuesta.json()) as RegistroRemoto;
-  }
-
-  async marcarEliminado(
-    url: string,
-    token: string,
-    uuid: string,
-    actualizadoEn: string,
-  ): Promise<void> {
-    await this.marcarEliminadoColeccion(url, token, 'partidos_sync', uuid, actualizadoEn);
-  }
-
-  async guardarEntidad(
-    url: string,
-    token: string,
-    coleccion: string,
-    datos: DatosEntidadRemotos,
-  ): Promise<RegistroEntidadRemoto> {
-    const existente = await this.buscarPorUuidColeccion<RegistroEntidadRemoto>(
-      url,
-      token,
-      coleccion,
-      datos.uuid,
-    );
-    const cuerpo = JSON.stringify({
-      uuid: datos.uuid,
-      owner: datos.owner,
-      nombre: datos.nombre,
-      deleted: datos.deleted,
-      payload: datos.payload,
-      updated_at_client: datos.updated_at_client,
-    });
-
-    const respuesta = await this.peticion(
-      existente
-        ? `${this.normalizar(url)}/api/collections/${coleccion}/records/${existente.id}`
-        : `${this.normalizar(url)}/api/collections/${coleccion}/records`,
-      {
-        method: existente ? 'PATCH' : 'POST',
-        headers: { ...this.cabeceras(token), 'Content-Type': 'application/json' },
-        body: cuerpo,
-      },
-    );
-    return (await respuesta.json()) as RegistroEntidadRemoto;
-  }
-
-  async marcarEliminadoColeccion(
+  /** GET previo a cada subida (sección 5) para detectar conflictos. */
+  async buscarPorUuid(
     url: string,
     token: string,
     coleccion: string,
     uuid: string,
-    actualizadoEn: string,
-  ): Promise<void> {
-    const existente = await this.buscarPorUuidColeccion<RegistroEntidadRemoto>(
-      url,
-      token,
-      coleccion,
-      uuid,
-    );
-    if (!existente) {
-      return;
-    }
-    await this.peticion(
-      `${this.normalizar(url)}/api/collections/${coleccion}/records/${existente.id}`,
-      {
-        method: 'PATCH',
-        headers: { ...this.cabeceras(token), 'Content-Type': 'application/json' },
-        body: JSON.stringify({ deleted: true, updated_at_client: actualizadoEn }),
-      },
-    );
-  }
-
-  private async buscarPorUuid(
-    url: string,
-    token: string,
-    uuid: string,
-  ): Promise<RegistroRemoto | null> {
-    return this.buscarPorUuidColeccion<RegistroRemoto>(url, token, 'partidos_sync', uuid);
-  }
-
-  private async buscarPorUuidColeccion<T>(
-    url: string,
-    token: string,
-    coleccion: string,
-    uuid: string,
-  ): Promise<T | null> {
+  ): Promise<RegistroPB | null> {
     const parametros = new URLSearchParams({
       perPage: '1',
+      skipTotal: '1',
       filter: `(uuid=${literalFiltro(uuid)})`,
     });
     const respuesta = await this.peticion(
       `${this.normalizar(url)}/api/collections/${coleccion}/records?${parametros.toString()}`,
       { headers: this.cabeceras(token) },
     );
-    const datos = (await respuesta.json()) as { items?: T[] };
+    const datos = (await respuesta.json()) as { items?: RegistroPB[] };
     return datos.items?.[0] ?? null;
+  }
+
+  async crear(url: string, token: string, coleccion: string, cuerpo: CuerpoPB): Promise<RegistroPB> {
+    return this.escribir(`${this.normalizar(url)}/api/collections/${coleccion}/records`, 'POST', token, cuerpo);
+  }
+
+  async actualizar(
+    url: string,
+    token: string,
+    coleccion: string,
+    id: string,
+    cuerpo: CuerpoPB,
+  ): Promise<RegistroPB> {
+    const sinOwner: Partial<CuerpoPB> = { ...cuerpo };
+    delete sinOwner.owner;
+    return this.escribir(
+      `${this.normalizar(url)}/api/collections/${coleccion}/records/${id}`,
+      'PATCH',
+      token,
+      sinOwner,
+    );
+  }
+
+  private async escribir(
+    url: string,
+    method: 'POST' | 'PATCH',
+    token: string,
+    cuerpo: Partial<CuerpoPB>,
+  ): Promise<RegistroPB> {
+    const respuesta = await this.peticion(url, {
+      method,
+      headers: { ...this.cabeceras(token), 'Content-Type': 'application/json' },
+      body: JSON.stringify(cuerpo),
+    });
+    return (await respuesta.json()) as RegistroPB;
   }
 
   private cabeceras(token: string): Record<string, string> {
@@ -293,13 +179,18 @@ export class PocketBaseClient {
       const respuesta = await fetch(url, { ...opciones, signal: abortador.signal });
       if (!respuesta.ok) {
         let mensaje = `PocketBase respondió ${respuesta.status}.`;
+        let datos: Record<string, { code?: string }> = {};
         try {
-          const cuerpo = (await respuesta.json()) as { message?: string };
+          const cuerpo = (await respuesta.json()) as {
+            message?: string;
+            data?: Record<string, { code?: string }>;
+          };
           mensaje = cuerpo.message ?? mensaje;
+          datos = cuerpo.data ?? {};
         } catch {
           return Promise.reject(new PocketBaseError(mensaje, respuesta.status));
         }
-        throw new PocketBaseError(mensaje, respuesta.status);
+        throw new PocketBaseError(mensaje, respuesta.status, datos);
       }
       return respuesta;
     } catch (error) {

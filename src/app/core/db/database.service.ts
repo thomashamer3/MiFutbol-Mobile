@@ -15,11 +15,13 @@ import {
   MARCAR_VERSION_2,
   MARCAR_VERSION_3,
   MARCAR_VERSION_4,
+  MARCAR_VERSION_5,
   MIGRACION_1,
   MIGRACION_2,
   MIGRACION_3,
   MIGRACION_4,
   MIGRACION_4_FTS,
+  MIGRACION_5,
   PRAGMAS,
   REBUILD_BUSQUEDA_FTS,
   TABLAS_MIGRACION_1,
@@ -29,6 +31,7 @@ import {
   VERSION_ESQUEMA_2,
   VERSION_ESQUEMA_3,
   VERSION_ESQUEMA_4,
+  VERSION_ESQUEMA_5,
 } from './schema';
 
 export type EstadoBaseDatos = 'cerrada' | 'abriendo' | 'abierta' | 'no-disponible' | 'error';
@@ -611,6 +614,13 @@ export class DatabaseService {
       const fts = (await this.existeTabla(conexion, 'partido_fts')) ? MIGRACION_4_FTS : [];
       await conexion.executeSet(
         [...MIGRACION_4, ...fts, MARCAR_VERSION_4].map((statement) => ({ statement, values: [] })),
+        true,
+      );
+    }
+
+    if (version < VERSION_ESQUEMA_5) {
+      await conexion.executeSet(
+        [...MIGRACION_5, MARCAR_VERSION_5].map((statement) => ({ statement, values: [] })),
         true,
       );
     }

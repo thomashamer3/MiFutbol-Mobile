@@ -3,30 +3,28 @@ import { Network } from '@capacitor/network';
 import { Preferences } from '@capacitor/preferences';
 
 import { DatabaseService } from '../db/database.service';
-import { Fila, numero, texto } from '../db/mappers';
-import { CamisetaRepository } from '../db/repositories/camiseta.repository';
-import { CanchaRepository } from '../db/repositories/cancha.repository';
-import {
-  PartidoParaSync,
-  PartidoRepository,
-} from '../db/repositories/partido.repository';
+import { Fila, numero, texto, textoNulo } from '../db/mappers';
+import { FinanciamientoRepository } from '../db/repositories/financiamiento.repository';
+import { PartidoRepository } from '../db/repositories/partido.repository';
 import { SettingsService } from '../settings/settings.service';
 import { ahoraIso } from '../utils/ids';
 import {
-  DatosEntidadRemotos,
-  DatosRemotos,
+  CuerpoPB,
   POR_PAGINA,
   PocketBaseClient,
   PocketBaseError,
-  RegistroEntidadRemoto,
-  RegistroRemoto,
+  RegistroPB,
 } from './pocketbase.client';
 import {
-  codigoResultado,
-  codigoTipoPartido,
-  normalizarPayloadRemoto,
-  payloadEntidadParaEscritorio,
-  payloadParaEscritorio,
+  COLECCIONES,
+  ENTIDADES_SYNC,
+  EntidadSync,
+  SCHEMA_VERSION,
+  columnasSync,
+  comoPayload,
+  parsearPayload,
+  payloadValido,
+  serializarPayload,
 } from './sync-payload';
 
 const CLAVE_TOKEN = 'pocketbase_token';
@@ -34,37 +32,56 @@ const CLAVE_USER = 'pocketbase_user';
 const CLAVE_URL = 'sync_url';
 const CLAVE_EMAIL = 'sync_email';
 const CLAVE_AUTO = 'sync_auto';
-const CLAVE_CURSOR = 'sync_cursor';
 const CLAVE_ULTIMA = 'sync_ultima';
 const LIMITE_COLA = 50;
 /** Subidas en paralelo por tanda. */
 const TANDA_COLA = 4;
-const COLECCION_CAMISETAS = 'camisetas_sync';
-const COLECCION_BOTINES = 'botines_sync';
 /** Cursor (`updated`) por colección; el id del último registro va en `<clave>_id`. */
-const CLAVES_CURSOR = {
-  partidos_sync: CLAVE_CURSOR,
-  [COLECCION_CAMISETAS]: 'sync_cursor_camisetas',
-  [COLECCION_BOTINES]: 'sync_cursor_botines',
+const CLAVES_CURSOR: Readonly<Record<EntidadSync, string>> = {
+  cancha: 'sync_cursor_canchas',
+  camiseta: 'sync_cursor_camisetas',
+  botin: 'sync_cursor_botines',
+  partido: 'sync_cursor',
+};
+
+/**
+ * Filas locales que nunca viajan: destino de una relación pendiente cuando la
+ * FK del partido es NOT NULL (regla 10). El botín es nullable y queda en NULL.
+ */
+const SIN_RELACION = {
+  cancha: { uuid: 'local-sin-cancha', nombre: 'Sin cancha' },
+  camiseta: { uuid: 'local-sin-camiseta', nombre: 'Sin camiseta' },
 } as const;
 
-const CLAVES_RELACION = new Set(['canchaId', 'camisetaId', 'botinId', 'equipoId']);
+/** Cancha/camiseta/botín con un cambio local que el servidor todavía no tiene. */
+const SQL_PENDIENTE =
+  "(sync_base IS NULL OR sync_base <> actualizado_en) AND uuid NOT LIKE 'local-%'";
 
-type EntidadSync = 'camiseta' | 'botin';
+type Resultado = 'ok' | 'conflicto';
 
 export interface ConflictoSync {
+  entidad: EntidadSync;
   uuid: string;
   remotoJson: string;
   localJson: string;
   creadoEn: string;
 }
 
+function entidadDe(valor: string): EntidadSync {
+  return ENTIDADES_SYNC.find((entidad) => entidad === valor) ?? 'partido';
+}
+
+/**
+ * Sync con PocketBase según el contrato v2 (`MiFutbolServidor/CONTRATO_SYNC.md`):
+ * primero baja y después sube, en el orden cancha → camiseta → botín → partido.
+ * Los partidos se suben desde la cola `sync_dirty`; cancha, camiseta y botín
+ * están pendientes cuando `actualizado_en` difiere de `sync_base`.
+ */
 @Injectable({ providedIn: 'root' })
 export class SyncService {
   private readonly db = inject(DatabaseService);
   private readonly partidos = inject(PartidoRepository);
-  private readonly canchas = inject(CanchaRepository);
-  private readonly camisetas = inject(CamisetaRepository);
+  private readonly finanzas = inject(FinanciamientoRepository);
   private readonly settings = inject(SettingsService);
   private readonly cliente = new PocketBaseClient();
 
@@ -80,7 +97,7 @@ export class SyncService {
 
   private token = '';
   private userId = '';
-  /** "Subir todos": la próxima sync sube todas las camisetas/botines, no sólo los cambiados. */
+  /** "Subir todos": la próxima sync revisa todas las canchas/camisetas/botines, no sólo los cambiados. */
   private subirEntidadesCompletas = false;
 
   async inicializar(): Promise<void> {
@@ -107,8 +124,8 @@ export class SyncService {
     this.error.set(null);
     const sesion = await this.cliente.login(url, email, password);
     if (url.trim() !== this.url() || email.trim() !== this.email()) {
-      // Otro servidor u otra cuenta: los cursores y la última sync no le sirven.
-      await this.reiniciarCursores();
+      // Otro servidor u otra cuenta: los cursores y lo acordado con el anterior no le sirven.
+      await this.olvidarServidor();
     }
     this.token = sesion.token;
     this.userId = sesion.userId;
@@ -149,32 +166,29 @@ export class SyncService {
 
     this.sincronizando.set(true);
     this.error.set(null);
-    // Se toma al empezar: lo que se edite durante la sync entra en la próxima.
     const inicio = ahoraIso();
     try {
-      // Un partido que falla no corta la sync: el resto se baja igual y el
-      // error se informa al final.
-      const fallidos = await this.procesarCola();
-      await this.sincronizarEntidades();
-      await this.descargar();
+      // Regla 7: todo baja antes de subir. Un error de red al bajar corta la sync.
+      for (const entidad of ENTIDADES_SYNC) {
+        await this.bajar(entidad);
+      }
+      // Un registro que falla al subir no corta la sync: el error se informa al final.
+      let fallidos = 0;
+      for (const entidad of ENTIDADES_SYNC) {
+        fallidos += entidad === 'partido' ? await this.procesarCola() : await this.subirEntidades(entidad);
+      }
       await this.settings.guardar(CLAVE_ULTIMA, inicio);
       this.ultimaSync.set(inicio);
       this.subirEntidadesCompletas = false;
       if (fallidos > 0) {
         throw new Error(
           fallidos === 1
-            ? '1 partido no se pudo subir; se reintentará.'
-            : `${fallidos} partidos no se pudieron subir; se reintentarán.`,
+            ? '1 cambio no se pudo subir; se reintentará.'
+            : `${fallidos} cambios no se pudieron subir; se reintentarán.`,
         );
       }
     } catch (error) {
-      this.error.set(
-        error instanceof PocketBaseError
-          ? error.message
-          : error instanceof Error
-            ? error.message
-            : 'No se pudo sincronizar.',
-      );
+      this.error.set(error instanceof Error ? error.message : 'No se pudo sincronizar.');
     } finally {
       this.sincronizando.set(false);
       await this.actualizarEstado();
@@ -194,9 +208,10 @@ export class SyncService {
 
   async listarConflictos(): Promise<ConflictoSync[]> {
     const filas = await this.db.consultar<Fila>(
-      'SELECT uuid, remoto_json, local_json, creado_en FROM sync_conflictos ORDER BY creado_en DESC;',
+      'SELECT entidad, uuid, remoto_json, local_json, creado_en FROM sync_conflictos ORDER BY creado_en DESC;',
     );
     return filas.map((fila) => ({
+      entidad: entidadDe(texto(fila, 'entidad')),
       uuid: texto(fila, 'uuid'),
       remotoJson: texto(fila, 'remoto_json'),
       localJson: texto(fila, 'local_json'),
@@ -204,69 +219,342 @@ export class SyncService {
     }));
   }
 
+  /** Resolución manual (sección 5): en ambos casos se borra el conflicto. */
   async resolverConflicto(uuid: string, decision: 'local' | 'remoto'): Promise<void> {
-    const conflictos = await this.db.consultar<Fila>(
-      'SELECT remoto_json, local_json FROM sync_conflictos WHERE uuid = ? LIMIT 1;',
+    const filas = await this.db.consultar<Fila>(
+      'SELECT entidad, remoto_json FROM sync_conflictos WHERE uuid = ? LIMIT 1;',
       [uuid],
     );
-    const conflicto = conflictos[0];
+    const conflicto = filas[0];
     if (!conflicto) {
       return;
     }
+    const entidad = entidadDe(texto(conflicto, 'entidad'));
+    const remoto = JSON.parse(texto(conflicto, 'remoto_json')) as RegistroPB;
 
-    if (decision === 'remoto') {
-      const remoto = JSON.parse(texto(conflicto, 'remoto_json')) as RegistroRemoto;
-      await this.aplicarRemoto(remoto);
-    }
-
-    await this.db.ejecutar('DELETE FROM sync_conflictos WHERE uuid = ?;', [uuid]);
-    // OR REPLACE: si ya hay otra fila 'pendiente' del mismo uuid/operación, queda una sola.
-    await this.db.ejecutar(
-      "UPDATE OR REPLACE sync_dirty SET estado = 'pendiente', siguiente_intento_en = NULL, ultimo_error = '' WHERE uuid = ?;",
-      [uuid],
-    );
-    if (decision === 'local') {
-      await this.partidos.reencolarUuid(uuid);
-    }
+    await this.db.transaccion(async () => {
+      if (decision === 'remoto') {
+        await this.aplicarRemoto(entidad, remoto, true);
+        if (entidad === 'partido') {
+          await this.db.ejecutar('DELETE FROM sync_dirty WHERE uuid = ?;', [uuid]);
+        }
+      } else {
+        // La próxima subida pisa al servidor: la base pasa a ser la versión remota.
+        await this.db.ejecutar(
+          `UPDATE ${entidad} SET sync_base = ?, actualizado_en = ? WHERE uuid = ?;`,
+          [remoto.updated_at_client, ahoraIso(), uuid],
+        );
+        if (entidad === 'partido') {
+          // OR REPLACE: si ya hay otra fila 'pendiente' del mismo uuid/operación, queda una sola.
+          await this.db.ejecutar(
+            "UPDATE OR REPLACE sync_dirty SET estado = 'pendiente', siguiente_intento_en = NULL, ultimo_error = '' WHERE uuid = ?;",
+            [uuid],
+          );
+          await this.partidos.reencolarUuid(uuid);
+        }
+      }
+      await this.db.ejecutar('DELETE FROM sync_conflictos WHERE uuid = ?;', [uuid]);
+    });
     await this.actualizarEstado();
   }
 
   async actualizarEstado(): Promise<void> {
     const pendientes = await this.db
-      .consultar<Fila>("SELECT COUNT(*) AS total FROM sync_dirty WHERE estado <> 'hecho';")
+      .consultar<Fila>(
+        `SELECT (SELECT COUNT(*) FROM sync_dirty WHERE estado <> 'hecho')
+           + (SELECT COUNT(*) FROM cancha WHERE ${SQL_PENDIENTE})
+           + (SELECT COUNT(*) FROM camiseta WHERE ${SQL_PENDIENTE})
+           + (SELECT COUNT(*) FROM botin WHERE ${SQL_PENDIENTE}) AS total;`,
+      )
       .catch(() => []);
     const conflictos = await this.db
       .consultar<Fila>('SELECT COUNT(*) AS total FROM sync_conflictos;')
       .catch(() => []);
-    const entidades = await this.contarEntidadesCambiadas().catch(() => 0);
-    this.pendientes.set((pendientes[0] ? numero(pendientes[0], 'total') : 0) + entidades);
+    this.pendientes.set(pendientes[0] ? numero(pendientes[0], 'total') : 0);
     this.conflictos.set(conflictos[0] ? numero(conflictos[0], 'total') : 0);
   }
 
-  private async contarEntidadesCambiadas(): Promise<number> {
-    const ultima = this.ultimaSync() ?? '';
-    const filas = await this.db.consultar<Fila>(
-      `SELECT COUNT(*) AS total FROM (
-         SELECT id FROM camiseta WHERE actualizado_en > ?
-         UNION ALL
-         SELECT id FROM botin WHERE actualizado_en > ?
-       );`,
-      [ultima, ultima],
-    );
-    return filas[0] ? numero(filas[0], 'total') : 0;
+  // ---------------------------------------------------------------- bajada
+
+  /**
+   * Recorre las páginas de una colección desde su cursor guardado (regla 6).
+   * Cada página se aplica en una transacción junto con su cursor: si la sync se
+   * corta, la próxima retoma desde la última página aplicada.
+   */
+  private async bajar(entidad: EntidadSync): Promise<void> {
+    const clave = CLAVES_CURSOR[entidad];
+    const claveId = `${clave}_id`;
+    const [guardado, guardadoId] = await Promise.all([
+      this.settings.obtener(clave).catch(() => null),
+      this.settings.obtener(claveId).catch(() => null),
+    ]);
+    let cursor = guardado ?? '';
+    let cursorId = guardadoId ?? '';
+
+    for (;;) {
+      const remotos = await this.cliente.listar(
+        this.url(),
+        this.token,
+        COLECCIONES[entidad],
+        cursor,
+        cursorId,
+      );
+      const ultimo = remotos.at(-1);
+      if (ultimo) {
+        await this.db.transaccion(async () => {
+          for (const remoto of remotos) {
+            await this.aplicarRemoto(entidad, remoto);
+          }
+          await this.settings.guardar(clave, ultimo.updated);
+          await this.settings.guardar(claveId, ultimo.id);
+        });
+        cursor = ultimo.updated;
+        cursorId = ultimo.id;
+      }
+      if (remotos.length < POR_PAGINA) {
+        break;
+      }
+    }
   }
 
-  /** Sube la cola y devuelve cuántos elementos fallaron (quedan para reintento). */
+  /**
+   * `aplicar_remoto` de la sección 5: LWW por `updated_at_client` y conflicto
+   * contra `sync_base` si hay un cambio local pendiente. Nunca encola nada
+   * (regla 9). `forzar` = el usuario eligió la versión remota de un conflicto.
+   */
+  private async aplicarRemoto(entidad: EntidadSync, remoto: RegistroPB, forzar = false): Promise<void> {
+    if (!remoto.uuid || remoto.uuid.startsWith('local-')) {
+      return;
+    }
+    const payload = comoPayload(remoto.payload);
+    if (!remoto.deleted && !payloadValido(entidad, payload)) {
+      console.warn(`[SyncService] ${COLECCIONES[entidad]} ${remoto.uuid}: payload inválido, no se aplica.`);
+      return;
+    }
+    const filas = await this.db.consultar<Fila>(
+      `SELECT id, actualizado_en, sync_base FROM ${entidad} WHERE uuid = ? LIMIT 1;`,
+      [remoto.uuid],
+    );
+    const local = filas[0];
+    const marca = remoto.updated_at_client;
+    if (!local) {
+      if (!remoto.deleted) {
+        await this.escribirRemoto(entidad, null, remoto, payload);
+      }
+      return;
+    }
+
+    const actualizado = texto(local, 'actualizado_en');
+    const base = textoNulo(local, 'sync_base');
+    if (!forzar && (await this.hayPendiente(entidad, remoto.uuid, actualizado, base))) {
+      if (marca === base) {
+        return; // el servidor no cambió desde lo acordado
+      }
+      if (marca === actualizado) {
+        await this.fijarBase(entidad, remoto.uuid, marca); // es nuestra misma versión
+        return;
+      }
+      await this.registrarConflicto(entidad, remoto);
+      return;
+    }
+    if (forzar || marca > actualizado) {
+      await this.escribirRemoto(entidad, numero(local, 'id'), remoto, payload);
+    } else if (marca === actualizado) {
+      await this.fijarBase(entidad, remoto.uuid, marca); // eco: no se aplica
+    }
+    // Si es menor, lo local es más nuevo y sin pendiente: se ignora.
+  }
+
+  private async hayPendiente(
+    entidad: EntidadSync,
+    uuid: string,
+    actualizado: string,
+    base: string | null,
+  ): Promise<boolean> {
+    if (entidad !== 'partido') {
+      return base === null || base !== actualizado;
+    }
+    const filas = await this.db.consultar<Fila>(
+      "SELECT id FROM sync_dirty WHERE uuid = ? AND estado <> 'hecho' LIMIT 1;",
+      [uuid],
+    );
+    return filas.length > 0;
+  }
+
+  /** Inserta (id null) o actualiza la fila local con el registro remoto, sin encolar. */
+  private async escribirRemoto(
+    entidad: EntidadSync,
+    id: number | null,
+    remoto: RegistroPB,
+    payload: Record<string, unknown>,
+  ): Promise<void> {
+    const marca = remoto.updated_at_client;
+    if (remoto.deleted) {
+      // Lápida (sección 4): en Ionic borrar es mandar a la papelera; cancha,
+      // camiseta y botín además quedan inactivos, como al borrarlos acá.
+      const extra =
+        entidad === 'partido'
+          ? ''
+          : `activa = 0, ${entidad === 'camiseta' ? 'predeterminada = 0, ' : entidad === 'botin' ? 'predeterminado = 0, ' : ''}`;
+      await this.db.ejecutar(
+        `UPDATE ${entidad} SET ${extra}eliminado = 1, eliminado_en = COALESCE(eliminado_en, ?),
+           actualizado_en = ?, sync_base = ?, sync_payload = '{}' WHERE id = ?;`,
+        [ahoraIso(), marca, marca, id],
+      );
+      return;
+    }
+
+    const parseado = parsearPayload(entidad, payload);
+    const valores: Record<string, unknown> = {};
+    for (const columna of columnasSync(entidad)) {
+      valores[columna] = parseado[columna];
+    }
+    Object.assign(valores, {
+      eliminado: 0,
+      eliminado_en: null,
+      actualizado_en: marca,
+      sync_base: marca,
+      sync_payload: JSON.stringify(payload),
+    });
+    if (entidad === 'partido') {
+      // Lo que baja siempre se guarda como finalizado (contrato, 2.4).
+      Object.assign(valores, await this.idsRelaciones(parseado), { estado: 'finalizado' });
+    }
+
+    if (id === null) {
+      Object.assign(valores, { uuid: remoto.uuid, creado_en: marca });
+      if (entidad === 'partido') {
+        valores['origen'] = 'sync';
+      }
+      const columnas = Object.keys(valores);
+      const resultado = await this.db.ejecutar(
+        `INSERT INTO ${entidad} (${columnas.join(', ')}) VALUES (${columnas.map(() => '?').join(', ')});`,
+        columnas.map((columna) => valores[columna]),
+      );
+      id = resultado.ultimoId ?? 0;
+    } else {
+      const columnas = Object.keys(valores);
+      await this.db.ejecutar(
+        `UPDATE ${entidad} SET ${columnas.map((columna) => `${columna} = ?`).join(', ')} WHERE id = ?;`,
+        [...columnas.map((columna) => valores[columna]), id],
+      );
+    }
+
+    if (entidad === 'partido') {
+      await this.finanzas.sincronizarGastoPartido(
+        id,
+        String(valores['fecha_hora']),
+        Number(valores['precio_centavos']),
+        `Partido #${id}`,
+      );
+    } else {
+      await this.resolverPendientes(entidad, remoto.uuid, id);
+    }
+  }
+
+  /** Relaciones del partido solo por uuid (regla 10); nunca por nombre. */
+  private async idsRelaciones(
+    parseado: Record<string, unknown>,
+  ): Promise<{ cancha_id: number; camiseta_id: number; botin_id: number | null }> {
+    return {
+      cancha_id:
+        (await this.idPorUuid('cancha', parseado['cancha_uuid'])) ??
+        (await this.idSinRelacion('cancha')),
+      camiseta_id:
+        (await this.idPorUuid('camiseta', parseado['camiseta_uuid'])) ??
+        (await this.idSinRelacion('camiseta')),
+      botin_id: await this.idPorUuid('botin', parseado['botin_uuid']),
+    };
+  }
+
+  private async idPorUuid(tabla: Exclude<EntidadSync, 'partido'>, uuid: unknown): Promise<number | null> {
+    if (typeof uuid !== 'string' || uuid === '') {
+      return null;
+    }
+    const filas = await this.db.consultar<Fila>(`SELECT id FROM ${tabla} WHERE uuid = ? LIMIT 1;`, [
+      uuid,
+    ]);
+    return filas[0] ? numero(filas[0], 'id') : null;
+  }
+
+  /** "Sin cancha" / "Sin camiseta": inactiva, ya acordada y excluida de la subida por su uuid `local-`. */
+  private async idSinRelacion(tabla: 'cancha' | 'camiseta'): Promise<number> {
+    const { uuid, nombre } = SIN_RELACION[tabla];
+    const ahora = ahoraIso();
+    await this.db.ejecutar(
+      `INSERT OR IGNORE INTO ${tabla} (uuid, nombre, activa, creado_en, actualizado_en, sync_base)
+       VALUES (?, ?, 0, ?, ?, ?);`,
+      [uuid, nombre, ahora, ahora, ahora],
+    );
+    return (await this.idPorUuid(tabla, uuid)) ?? 0;
+  }
+
+  /**
+   * Llegó una cancha/camiseta/botín: los partidos que la pedían en su
+   * `sync_payload` y quedaron con la relación pendiente pasan a apuntarle.
+   */
+  private async resolverPendientes(
+    entidad: Exclude<EntidadSync, 'partido'>,
+    uuid: string,
+    id: number,
+  ): Promise<void> {
+    const columna = `${entidad}_id`;
+    const pendiente =
+      entidad === 'botin'
+        ? 'botin_id IS NULL'
+        : `${columna} = (SELECT id FROM ${entidad} WHERE uuid = '${SIN_RELACION[entidad].uuid}')`;
+    await this.db.ejecutar(
+      `UPDATE partido SET ${columna} = ? WHERE ${pendiente} AND instr(sync_payload, ?) > 0;`,
+      [id, `"${entidad}_uuid":${JSON.stringify(uuid)}`],
+    );
+  }
+
+  private async fijarBase(entidad: EntidadSync, uuid: string, marca: string): Promise<void> {
+    await this.db.ejecutar(`UPDATE ${entidad} SET sync_base = ? WHERE uuid = ?;`, [marca, uuid]);
+  }
+
+  private async registrarConflicto(entidad: EntidadSync, remoto: RegistroPB): Promise<void> {
+    const local = (
+      await this.db.consultar<Fila>(`SELECT * FROM ${entidad} WHERE uuid = ? LIMIT 1;`, [remoto.uuid])
+    )[0];
+    await this.db.ejecutar(
+      `INSERT INTO sync_conflictos (entidad, uuid, partido_id, remoto_json, local_json, creado_en)
+       VALUES (?, ?, ?, ?, ?, ?)
+       ON CONFLICT(uuid) DO UPDATE SET
+         entidad = excluded.entidad,
+         remoto_json = excluded.remoto_json,
+         local_json = excluded.local_json,
+         creado_en = excluded.creado_en;`,
+      [
+        entidad,
+        remoto.uuid,
+        entidad === 'partido' && local ? numero(local, 'id') : null,
+        JSON.stringify(remoto),
+        JSON.stringify(local ?? {}),
+        ahoraIso(),
+      ],
+    );
+    if (entidad === 'partido') {
+      // OR REPLACE: varias filas del mismo uuid/operación colapsan en una sola 'conflicto'.
+      await this.db.ejecutar("UPDATE OR REPLACE sync_dirty SET estado = 'conflicto' WHERE uuid = ?;", [
+        remoto.uuid,
+      ]);
+    }
+  }
+
+  // ---------------------------------------------------------------- subida
+
+  /** Sube la cola de partidos y devuelve cuántos elementos fallaron (quedan para reintento). */
   private async procesarCola(): Promise<number> {
     const ahora = ahoraIso();
     let fallidos = 0;
 
     // La cola se vacía por páginas: "Subir todos" con más de 50 partidos
-    // necesita varias consultas, no una sola. Los que fallan quedan con
+    // necesita varias consultas. Los que fallan quedan con
     // `siguiente_intento_en` futuro y no vuelven a salir en esta pasada.
     for (;;) {
       const filas = await this.db.consultar<Fila>(
-        `SELECT id, partido_id, uuid, operacion, intentos
+        `SELECT id, uuid, intentos, actualizado_en
          FROM sync_dirty
          WHERE estado IN ('pendiente', 'error')
            AND (siguiente_intento_en IS NULL OR siguiente_intento_en <= ?)
@@ -305,21 +593,13 @@ export class SyncService {
 
   private async subirElemento(fila: Fila, ahora: string): Promise<boolean> {
     const id = numero(fila, 'id');
-    const partidoId = numero(fila, 'partido_id');
-    const uuid = texto(fila, 'uuid');
-    const operacion = texto(fila, 'operacion') === 'delete' ? 'delete' : 'upsert';
     const intentos = numero(fila, 'intentos');
-
     try {
-      if (operacion === 'upsert') {
-        const partido = await this.partidos.obtenerParaSync(partidoId);
-        if (partido) {
-          await this.cliente.guardar(this.url(), this.token, this.datosRemotos(partido));
-        }
-      } else {
-        await this.cliente.marcarEliminado(this.url(), this.token, uuid, ahora);
+      // Upsert o delete da igual: se sube el estado actual de la fila (o su lápida).
+      const resultado = await this.subir('partido', texto(fila, 'uuid'), texto(fila, 'actualizado_en'));
+      if (resultado === 'ok') {
+        await this.marcarHecho(id);
       }
-      await this.marcarHecho(id);
       return true;
     } catch (error) {
       const siguiente = new Date(Date.now() + this.espera(intentos + 1)).toISOString();
@@ -340,542 +620,160 @@ export class SyncService {
     }
   }
 
-  private async descargar(): Promise<void> {
-    await this.recorrerPaginas('partidos_sync', async (remoto) => {
-      if (remoto.uuid) {
-        await this.aplicarRemoto(remoto as RegistroRemoto);
+  /** Sube cancha/camiseta/botín pendientes y devuelve cuántos fallaron (se reintentan en la próxima sync). */
+  private async subirEntidades(entidad: Exclude<EntidadSync, 'partido'>): Promise<number> {
+    const filtro = this.subirEntidadesCompletas ? "uuid NOT LIKE 'local-%'" : SQL_PENDIENTE;
+    const filas = await this.db.consultar<Fila>(
+      `SELECT uuid FROM ${entidad}
+       WHERE ${filtro} AND uuid NOT IN (SELECT uuid FROM sync_conflictos) ORDER BY id;`,
+    );
+    let fallidos = 0;
+    for (const fila of filas) {
+      try {
+        await this.subir(entidad, texto(fila, 'uuid'), null);
+      } catch (error) {
+        fallidos += 1;
+        console.error(`[SyncService] No se pudo subir ${entidad} ${texto(fila, 'uuid')}.`, error);
       }
-    });
+    }
+    return fallidos;
   }
 
   /**
-   * Recorre las páginas de una colección desde su cursor guardado. Cada página
-   * se aplica en una transacción junto con su cursor: si la sync se corta, la
-   * próxima retoma desde la última página aplicada.
+   * `subir` de la sección 5: GET previo y PATCH si existe, POST si no.
+   * `marcaCola` es la marca de la fila de la cola, para la lápida de un
+   * partido que ya se purgó localmente.
    */
-  private async recorrerPaginas(
-    coleccion: keyof typeof CLAVES_CURSOR,
-    aplicar: (remoto: RegistroEntidadRemoto | RegistroRemoto) => Promise<void>,
-  ): Promise<void> {
-    const clave = CLAVES_CURSOR[coleccion];
-    const claveId = `${clave}_id`;
-    const [guardado, guardadoId] = await Promise.all([
-      this.settings.obtener(clave).catch(() => null),
-      this.settings.obtener(claveId).catch(() => null),
-    ]);
-    let cursor = guardado ?? '';
-    let cursorId = guardadoId ?? '';
-
-    for (;;) {
-      const remotos: (RegistroEntidadRemoto | RegistroRemoto)[] =
-        coleccion === 'partidos_sync'
-          ? await this.cliente.listar(this.url(), this.token, cursor, cursorId)
-          : await this.cliente.listarEntidades(
-              this.url(),
-              this.token,
-              coleccion,
-              cursor,
-              cursorId,
-            );
-      const ultimo = remotos.at(-1);
-      if (ultimo) {
-        await this.db.transaccion(async () => {
-          for (const remoto of remotos) {
-            await aplicar(remoto);
-          }
-          await this.settings.guardar(clave, ultimo.updated);
-          await this.settings.guardar(claveId, ultimo.id);
-        });
-        cursor = ultimo.updated;
-        cursorId = ultimo.id;
-      }
-      if (remotos.length < POR_PAGINA) {
-        break;
-      }
+  private async subir(
+    entidad: EntidadSync,
+    uuid: string,
+    marcaCola: string | null,
+    reintento = false,
+  ): Promise<Resultado> {
+    const coleccion = COLECCIONES[entidad];
+    const local = await this.filaParaSubir(entidad, uuid);
+    if (entidad === 'partido' && local?.['estado'] === 'borrador') {
+      return 'ok'; // un borrador no se sube; entra en la cola al finalizarse
     }
+    const actualizado = local ? texto(local, 'actualizado_en') : (marcaCola ?? ahoraIso());
+    const base = local ? textoNulo(local, 'sync_base') : null;
+
+    const remoto = await this.cliente.buscarPorUuid(this.url(), this.token, coleccion, uuid);
+    if (remoto && remoto.updated_at_client === actualizado) {
+      if (local) {
+        await this.fijarBase(entidad, uuid, actualizado); // ya estaba subido
+      }
+      return 'ok';
+    }
+    if (remoto && remoto.updated_at_client !== base) {
+      await this.registrarConflicto(entidad, remoto); // alguien subió en el medio
+      return 'conflicto';
+    }
+
+    const deleted = !local || numero(local, 'eliminado') === 1;
+    const preservado = typeof local?.['sync_payload'] === 'string' ? comoPayload(local['sync_payload']) : null;
+    const cuerpo: CuerpoPB = {
+      uuid,
+      owner: this.userId,
+      deleted,
+      updated_at_client: actualizado,
+      schema_version: SCHEMA_VERSION,
+      payload: deleted || !local ? {} : serializarPayload(entidad, local, preservado),
+    };
+    try {
+      if (remoto) {
+        await this.cliente
+          .actualizar(this.url(), this.token, coleccion, remoto.id, cuerpo)
+          .catch((error: unknown) => {
+            if (error instanceof PocketBaseError && error.status === 404) {
+              return this.cliente.crear(this.url(), this.token, coleccion, cuerpo);
+            }
+            throw error;
+          });
+      } else {
+        await this.cliente.crear(this.url(), this.token, coleccion, cuerpo);
+      }
+    } catch (error) {
+      // Otro dispositivo lo creó entre el GET y el POST: se repite una vez como PATCH.
+      const duplicado =
+        error instanceof PocketBaseError &&
+        error.status === 400 &&
+        error.datos['uuid']?.code === 'validation_not_unique';
+      if (duplicado && !remoto && !reintento) {
+        return this.subir(entidad, uuid, marcaCola, true);
+      }
+      throw error;
+    }
+    if (local) {
+      await this.db.ejecutar(`UPDATE ${entidad} SET sync_base = ?, sync_payload = ? WHERE uuid = ?;`, [
+        actualizado,
+        JSON.stringify(cuerpo.payload),
+        uuid,
+      ]);
+    }
+    return 'ok';
   }
 
-  private async reiniciarCursores(): Promise<void> {
+  /** Fila local con las claves del payload; en el partido, las relaciones como uuid (regla 10). */
+  private async filaParaSubir(entidad: EntidadSync, uuid: string): Promise<Fila | null> {
+    if (entidad !== 'partido') {
+      const filas = await this.db.consultar<Fila>(`SELECT * FROM ${entidad} WHERE uuid = ? LIMIT 1;`, [
+        uuid,
+      ]);
+      return filas[0] ?? null;
+    }
+    const filas = await this.db.consultar<Fila>(
+      `SELECT p.*, c.uuid AS rel_cancha, k.uuid AS rel_camiseta, b.uuid AS rel_botin
+       FROM partido p
+       LEFT JOIN cancha c ON c.id = p.cancha_id
+       LEFT JOIN camiseta k ON k.id = p.camiseta_id
+       LEFT JOIN botin b ON b.id = p.botin_id
+       WHERE p.uuid = ? LIMIT 1;`,
+      [uuid],
+    );
+    const fila = filas[0];
+    if (!fila) {
+      return null;
+    }
+    const pedido = comoPayload(fila['sync_payload']);
+    return {
+      ...fila,
+      cancha_uuid: await this.valorRelacion('cancha', fila['rel_cancha'], pedido['cancha_uuid']),
+      camiseta_uuid: await this.valorRelacion('camiseta', fila['rel_camiseta'], pedido['camiseta_uuid']),
+      botin_uuid: await this.valorRelacion('botin', fila['rel_botin'], pedido['botin_uuid']),
+    };
+  }
+
+  /**
+   * uuid real de la relación; si es la fila "Sin ..." (o NULL), el uuid que
+   * pedía el servidor mientras siga sin existir localmente (pendiente), o null.
+   */
+  private async valorRelacion(
+    tabla: Exclude<EntidadSync, 'partido'>,
+    uuidLocal: unknown,
+    pedido: unknown,
+  ): Promise<string | null> {
+    if (typeof uuidLocal === 'string' && uuidLocal !== '' && !uuidLocal.startsWith('local-')) {
+      return uuidLocal;
+    }
+    if (typeof pedido === 'string' && pedido !== '' && (await this.idPorUuid(tabla, pedido)) === null) {
+      return pedido;
+    }
+    return null;
+  }
+
+  /** Otro servidor u otra cuenta: nada está acordado con él y todo se vuelve a subir. */
+  private async olvidarServidor(): Promise<void> {
     for (const clave of Object.values(CLAVES_CURSOR)) {
       await this.settings.eliminar(clave);
       await this.settings.eliminar(`${clave}_id`);
     }
     await this.settings.eliminar(CLAVE_ULTIMA);
     this.ultimaSync.set(null);
-  }
-
-  private async sincronizarEntidades(): Promise<void> {
-    const camisetas = await this.descargarEntidades(COLECCION_CAMISETAS, 'camiseta');
-    const botines = await this.descargarEntidades(COLECCION_BOTINES, 'botin');
-    await this.subirEntidades(COLECCION_CAMISETAS, 'camiseta', camisetas);
-    await this.subirEntidades(COLECCION_BOTINES, 'botin', botines);
-  }
-
-  /** Descarga las entidades cambiadas desde el cursor y devuelve uuid -> updated_at_client remoto. */
-  private async descargarEntidades(
-    coleccion: typeof COLECCION_CAMISETAS | typeof COLECCION_BOTINES,
-    tipo: EntidadSync,
-  ): Promise<Map<string, string>> {
-    const actualizados = new Map<string, string>();
-    await this.recorrerPaginas(coleccion, async (remoto) => {
-      if (!remoto.uuid) {
-        return;
-      }
-      actualizados.set(remoto.uuid, remoto.updated_at_client ?? '');
-      await this.aplicarEntidadRemota(tipo, remoto as RegistroEntidadRemoto);
-    });
-    return actualizados;
-  }
-
-  private async aplicarEntidadRemota(
-    tipo: EntidadSync,
-    remoto: RegistroEntidadRemoto,
-  ): Promise<void> {
-    const actualizado = remoto.updated_at_client || ahoraIso();
-    if (remoto.deleted) {
-      const local = await this.db.consultar<Fila>(
-        tipo === 'camiseta'
-          ? 'SELECT actualizado_en FROM camiseta WHERE uuid = ? LIMIT 1;'
-          : 'SELECT actualizado_en FROM botin WHERE uuid = ? LIMIT 1;',
-        [remoto.uuid],
-      );
-      if (local[0] && texto(local[0], 'actualizado_en') > actualizado) {
-        return;
-      }
-      if (tipo === 'camiseta') {
-        await this.db.ejecutar(
-          `UPDATE camiseta SET eliminado = 1, activa = 0, predeterminada = 0,
-             actualizado_en = ? WHERE uuid = ?;`,
-          [actualizado, remoto.uuid],
-        );
-      } else {
-        await this.db.ejecutar(
-          `UPDATE botin SET eliminado = 1, activa = 0, predeterminado = 0,
-             actualizado_en = ? WHERE uuid = ?;`,
-          [actualizado, remoto.uuid],
-        );
-      }
-      return;
+    for (const entidad of ENTIDADES_SYNC) {
+      await this.db.ejecutar(`UPDATE ${entidad} SET sync_base = NULL WHERE uuid NOT LIKE 'local-%';`);
     }
-
-    const payload = normalizarPayloadRemoto(remoto.payload);
-    const nombre = this.textoPayload(payload, 'nombre') || remoto.nombre;
-    const tabla = tipo === 'camiseta' ? 'camiseta' : 'botin';
-    let localExiste = false;
-    let localActualizado = '';
-
-    const porUuid = await this.db.consultar<Fila>(
-      `SELECT uuid, actualizado_en FROM ${tabla} WHERE uuid = ? LIMIT 1;`,
-      [remoto.uuid],
-    );
-    if (porUuid[0]) {
-      localExiste = true;
-      localActualizado = texto(porUuid[0], 'actualizado_en');
-    } else if (nombre) {
-      // Si el escritorio creó la misma camiseta/botín antes de sincronizar,
-      // tiene otro UUID: se adopta el UUID remoto para no duplicar la entidad.
-      const porNombre = await this.db.consultar<Fila>(
-        `SELECT uuid, actualizado_en FROM ${tabla}
-         WHERE nombre = ? COLLATE NOCASE AND eliminado = 0
-         ORDER BY actualizado_en DESC LIMIT 1;`,
-        [nombre],
-      );
-      if (porNombre[0]) {
-        localExiste = true;
-        localActualizado = texto(porNombre[0], 'actualizado_en');
-        const uuidLocal = texto(porNombre[0], 'uuid');
-        if (uuidLocal) {
-          await this.db.ejecutar(
-            `UPDATE ${tabla} SET uuid = ? WHERE uuid = ?;`,
-            [remoto.uuid, uuidLocal],
-          );
-        }
-      }
-    }
-
-    if (localExiste && localActualizado && actualizado <= localActualizado) {
-      return;
-    }
-
-    if (tipo === 'camiseta') {
-      const colorPrincipal = this.textoPayload(payload, 'colorPrincipal');
-      const colorSecundario = this.textoPayload(payload, 'colorSecundario');
-      const marca = this.textoPayload(payload, 'marca');
-      const modelo = this.textoPayload(payload, 'modelo');
-      const temporada = this.textoPayload(payload, 'temporada');
-      const estadoFisico = this.textoPayload(payload, 'estadoFisico');
-      const fechaCompra = this.textoPayload(payload, 'fechaCompra');
-      const costo = this.numeroPayload(payload, 'costoCentavos', 0);
-      const observaciones = this.textoPayload(payload, 'observaciones');
-      const proveedor = this.textoPayload(payload, 'proveedor');
-      const fueRegalo = this.booleanoPayload(payload, 'fueRegalo', false) ? 1 : 0;
-      const regaloDe = this.textoPayload(payload, 'regaloDe');
-      const activa = this.booleanoPayload(payload, 'activa', true) ? 1 : 0;
-
-      if (localExiste) {
-        await this.db.ejecutar(
-          `UPDATE camiseta SET nombre = ?, color_principal = ?, color_secundario = ?,
-             marca = ?, modelo = ?, temporada = ?, estado_fisico = ?, fecha_compra = ?,
-             costo_centavos = ?, observaciones = ?, proveedor = ?, fue_regalo = ?,
-             regalo_de = ?, activa = ?, eliminado = 0, actualizado_en = ?
-           WHERE uuid = ?;`,
-          [
-            nombre,
-            colorPrincipal,
-            colorSecundario,
-            marca,
-            modelo,
-            temporada,
-            estadoFisico,
-            fechaCompra,
-            costo,
-            observaciones,
-            proveedor,
-            fueRegalo,
-            regaloDe,
-            activa,
-            actualizado,
-            remoto.uuid,
-          ],
-        );
-      } else {
-        await this.db.ejecutar(
-          `INSERT INTO camiseta (
-             uuid, nombre, color_principal, color_secundario, marca, modelo, temporada,
-             estado_fisico, fecha_compra, costo_centavos, observaciones, proveedor,
-             fue_regalo, regalo_de, imagen_ruta, predeterminada, sorteada, activa,
-             eliminado, creado_en, actualizado_en
-           ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, '', 0, 0, ?, 0, ?, ?);`,
-          [
-            remoto.uuid,
-            nombre,
-            colorPrincipal,
-            colorSecundario,
-            marca,
-            modelo,
-            temporada,
-            estadoFisico,
-            fechaCompra,
-            costo,
-            observaciones,
-            proveedor,
-            fueRegalo,
-            regaloDe,
-            activa,
-            actualizado,
-            actualizado,
-          ],
-        );
-      }
-      return;
-    }
-
-    const marca = this.textoPayload(payload, 'marca');
-    const modelo = this.textoPayload(payload, 'modelo');
-    const talla = this.textoPayload(payload, 'talla');
-    const superficie = this.textoPayload(payload, 'superficie');
-    const estadoFisico = this.textoPayload(payload, 'estadoFisico');
-    const fechaCompra = this.textoPayload(payload, 'fechaCompra');
-    const costo = this.numeroPayload(payload, 'costoCentavos', 0);
-    const activa = this.booleanoPayload(payload, 'activa', true) ? 1 : 0;
-
-    if (localExiste) {
-      await this.db.ejecutar(
-        `UPDATE botin SET nombre = ?, marca = ?, modelo = ?, talla = ?, superficie = ?,
-           estado_fisico = ?, fecha_compra = ?, costo_centavos = ?, activa = ?,
-           eliminado = 0, actualizado_en = ?
-         WHERE uuid = ?;`,
-        [nombre, marca, modelo, talla, superficie, estadoFisico, fechaCompra, costo, activa, actualizado, remoto.uuid],
-      );
-    } else {
-      await this.db.ejecutar(
-        `INSERT INTO botin (
-           uuid, nombre, marca, modelo, talla, superficie, estado_fisico, fecha_compra,
-           costo_centavos, imagen_ruta, predeterminado, sorteada, activa, eliminado,
-           creado_en, actualizado_en
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '', 0, 0, ?, 0, ?, ?);`,
-        [remoto.uuid, nombre, marca, modelo, talla, superficie, estadoFisico, fechaCompra, costo, activa, actualizado, actualizado],
-      );
-    }
-  }
-
-  private async subirEntidades(
-    coleccion: string,
-    tipo: EntidadSync,
-    remotos: Map<string, string>,
-  ): Promise<void> {
-    // Sólo lo cambiado desde la última sync (todo si nunca hubo una, o tras "Subir todos").
-    const desde = this.subirEntidadesCompletas ? '' : (this.ultimaSync() ?? '');
-    const filas = await this.db.consultar<Fila>(
-      tipo === 'camiseta'
-        ? `SELECT uuid, nombre, color_principal, color_secundario, marca, modelo,
-             temporada, estado_fisico, fecha_compra, costo_centavos, observaciones,
-             proveedor, fue_regalo, regalo_de, activa, eliminado, actualizado_en
-           FROM camiseta WHERE actualizado_en > ?;`
-        : `SELECT uuid, nombre, marca, modelo, talla, superficie, estado_fisico,
-             fecha_compra, costo_centavos, activa, eliminado, actualizado_en
-           FROM botin WHERE actualizado_en > ?;`,
-      [desde],
-    );
-
-    for (const fila of filas) {
-      const uuid = texto(fila, 'uuid');
-      if (!uuid) {
-        continue;
-      }
-      const actualizado = texto(fila, 'actualizado_en') || ahoraIso();
-      const remotoActualizado = remotos.get(uuid);
-      if (remotoActualizado && remotoActualizado >= actualizado) {
-        continue;
-      }
-      const eliminado = numero(fila, 'eliminado') === 1;
-      if (eliminado) {
-        // Con cursor, `remotos` sólo trae lo cambiado: el cliente ya ignora los
-        // uuids que no existen en el servidor.
-        await this.cliente.marcarEliminadoColeccion(
-          this.url(),
-          this.token,
-          coleccion,
-          uuid,
-          actualizado,
-        );
-        continue;
-      }
-
-      const nombre = texto(fila, 'nombre');
-      const datos =
-        tipo === 'camiseta'
-          ? {
-              nombre,
-              colorPrincipal: texto(fila, 'color_principal'),
-              colorSecundario: texto(fila, 'color_secundario'),
-              marca: texto(fila, 'marca'),
-              modelo: texto(fila, 'modelo'),
-              temporada: texto(fila, 'temporada'),
-              estadoFisico: texto(fila, 'estado_fisico'),
-              fechaCompra: texto(fila, 'fecha_compra'),
-              costoCentavos: numero(fila, 'costo_centavos'),
-              observaciones: texto(fila, 'observaciones'),
-              proveedor: texto(fila, 'proveedor'),
-              fueRegalo: numero(fila, 'fue_regalo') === 1,
-              regaloDe: texto(fila, 'regalo_de'),
-              activa: numero(fila, 'activa') === 1,
-            }
-          : {
-              nombre,
-              marca: texto(fila, 'marca'),
-              modelo: texto(fila, 'modelo'),
-              talla: texto(fila, 'talla'),
-              superficie: texto(fila, 'superficie'),
-              estadoFisico: texto(fila, 'estado_fisico'),
-              fechaCompra: texto(fila, 'fecha_compra'),
-              costoCentavos: numero(fila, 'costo_centavos'),
-              activa: numero(fila, 'activa') === 1,
-            };
-
-      const datosRemotos: DatosEntidadRemotos = {
-        uuid,
-        owner: this.userId,
-        nombre,
-        deleted: false,
-        payload: payloadEntidadParaEscritorio(datos),
-        updated_at_client: actualizado,
-      };
-      await this.cliente.guardarEntidad(this.url(), this.token, coleccion, datosRemotos);
-    }
-  }
-
-  private async aplicarRemoto(remoto: RegistroRemoto): Promise<void> {
-    const local = await this.partidos.obtenerPorUuid(remoto.uuid);
-    if (remoto.deleted) {
-      if (local) {
-        await this.partidos.eliminar(local.id);
-      }
-      return;
-    }
-
-    if (local && (!remoto.updated_at_client || remoto.updated_at_client <= local.actualizadoEn)) {
-      // Lo local es igual o más nuevo (p. ej. lo que acabamos de subir): nada que aplicar.
-      return;
-    }
-
-    const payload = normalizarPayloadRemoto(remoto.payload);
-
-    if (local) {
-      const pendiente = await this.db.consultar<Fila>(
-        "SELECT id FROM sync_dirty WHERE uuid = ? AND operacion = 'upsert' AND estado <> 'hecho' LIMIT 1;",
-        [remoto.uuid],
-      );
-      if (pendiente[0]) {
-        await this.registrarConflicto(remoto, local);
-        return;
-      }
-      await this.partidos.actualizar(local.id, this.cambiosDesdePayload(payload), {
-        encolar: false,
-      });
-      return;
-    }
-
-    const ids = await this.resolverRelaciones(remoto, payload);
-
-    await this.partidos.crear(
-      {
-        canchaId: ids.canchaId,
-        camisetaId: ids.camisetaId,
-        fechaHora: remoto.fecha || this.textoPayload(payload, 'fechaHora') || ahoraIso(),
-        goles: remoto.goles ?? this.numeroPayload(payload, 'goles', 0),
-        asistencias: remoto.asistencias ?? this.numeroPayload(payload, 'asistencias', 0),
-        resultado: this.resultadoPayload(payload),
-        tipoPartido: this.tipoPartidoPayload(payload),
-        rivalNombre: remoto.rival || this.textoPayload(payload, 'rivalNombre'),
-        estado: 'finalizado',
-        ...this.cambiosDesdePayload(payload),
-      },
-      { uuid: remoto.uuid, encolar: false, origen: 'sync' },
-    );
-  }
-
-  private async registrarConflicto(
-    remoto: RegistroRemoto,
-    local: { id: number; uuid: string } | null,
-  ): Promise<void> {
-    const ahora = ahoraIso();
-    await this.db.ejecutar(
-      `INSERT INTO sync_conflictos (uuid, partido_id, remoto_json, local_json, creado_en)
-       VALUES (?, ?, ?, ?, ?)
-       ON CONFLICT(uuid) DO UPDATE SET
-         remoto_json = excluded.remoto_json,
-         local_json = excluded.local_json,
-         creado_en = excluded.creado_en;`,
-      [
-        remoto.uuid,
-        local?.id ?? null,
-        JSON.stringify(remoto),
-        JSON.stringify(local ?? {}),
-        ahora,
-      ],
-    );
-    // OR REPLACE: varias filas del mismo uuid/operación colapsan en una sola 'conflicto'.
-    await this.db.ejecutar(
-      "UPDATE OR REPLACE sync_dirty SET estado = 'conflicto' WHERE uuid = ?;",
-      [remoto.uuid],
-    );
-  }
-
-  /**
-   * Resuelve cancha y camiseta del partido remoto. Los IDs locales de otro
-   * dispositivo no sirven, así que se busca por UUID y, si el escritorio no lo
-   * envía, por nombre. Si la entidad no existe se crea para no perder partidos.
-   */
-  private async resolverRelaciones(
-    remoto: RegistroRemoto,
-    payload: Record<string, unknown>,
-  ): Promise<{ canchaId: number; camisetaId: number }> {
-    const canchaId = await this.resolverCancha(
-      this.textoPayload(payload, 'canchaUuid'),
-      this.textoPayload(payload, 'canchaNombre'),
-    );
-    const camisetaId = await this.resolverCamiseta(
-      this.textoPayload(payload, 'camisetaUuid') || remoto.camiseta_uuid,
-      this.textoPayload(payload, 'camisetaNombre') || remoto.camiseta_nombre,
-    );
-    return { canchaId, camisetaId };
-  }
-
-  private async resolverCancha(uuid: string, nombre: string): Promise<number> {
-    const porUuid = await this.buscarIdPorUuid('cancha', uuid);
-    if (porUuid) {
-      return porUuid;
-    }
-    const nombreLimpio = nombre.trim();
-    const porNombre = await this.buscarIdPorNombre('cancha', nombreLimpio);
-    if (porNombre) {
-      return porNombre;
-    }
-    const creada = await this.canchas.crear({ nombre: nombreLimpio || 'Sin cancha' });
-    return creada.id;
-  }
-
-  private async resolverCamiseta(uuid: string, nombre: string): Promise<number> {
-    const porUuid = await this.buscarIdPorUuid('camiseta', uuid);
-    if (porUuid) {
-      return porUuid;
-    }
-    const nombreLimpio = nombre.trim();
-    const porNombre = await this.buscarIdPorNombre('camiseta', nombreLimpio);
-    if (porNombre) {
-      return porNombre;
-    }
-    const creada = await this.camisetas.crear({ nombre: nombreLimpio || 'Sin camiseta' });
-    return creada.id;
-  }
-
-  private async buscarIdPorUuid(
-    tabla: 'cancha' | 'camiseta',
-    uuid: string,
-  ): Promise<number> {
-    if (!uuid) {
-      return 0;
-    }
-    const filas = await this.db.consultar<Fila>(
-      `SELECT id FROM ${tabla} WHERE uuid = ? AND eliminado = 0 LIMIT 1;`,
-      [uuid],
-    );
-    return filas[0] ? numero(filas[0], 'id') : 0;
-  }
-
-  private async buscarIdPorNombre(
-    tabla: 'cancha' | 'camiseta',
-    nombre: string,
-  ): Promise<number> {
-    if (!nombre) {
-      return 0;
-    }
-    const filas = await this.db.consultar<Fila>(
-      `SELECT id FROM ${tabla}
-       WHERE nombre = ? COLLATE NOCASE AND eliminado = 0
-       ORDER BY id ASC LIMIT 1;`,
-      [nombre],
-    );
-    return filas[0] ? numero(filas[0], 'id') : 0;
-  }
-
-  private resultadoPayload(payload: Record<string, unknown>): 0 | 1 | 2 | 3 {
-    const valor = payload['resultado'];
-    if (valor === 1 || valor === 2 || valor === 3) {
-      return valor;
-    }
-    if (typeof valor === 'string') {
-      return codigoResultado(valor);
-    }
-    return 0;
-  }
-
-  private tipoPartidoPayload(payload: Record<string, unknown>): 1 | 2 | 3 {
-    const valor = payload['tipoPartido'];
-    if (valor === 2 || valor === 3) {
-      return valor;
-    }
-    if (typeof valor === 'string') {
-      return codigoTipoPartido(valor);
-    }
-    return 1;
-  }
-
-  private datosRemotos(partido: PartidoParaSync): DatosRemotos {
-    return {
-      uuid: partido.uuid,
-      owner: this.userId,
-      fecha: partido.fechaHora,
-      rival: partido.rivalNombre,
-      goles: partido.goles,
-      asistencias: partido.asistencias,
-      camiseta_uuid: partido.camisetaUuid,
-      camiseta_nombre: partido.camisetaNombre,
-      deleted: false,
-      payload: payloadParaEscritorio(partido),
-      updated_at_client: partido.actualizadoEn,
-    };
+    await this.partidos.reencolarTodos();
   }
 
   /**
@@ -889,56 +787,5 @@ export class SyncService {
 
   private espera(intentos: number): number {
     return Math.min(5 * 60_000, 30_000 * 2 ** Math.max(0, intentos - 1));
-  }
-
-  private numeroPayload(
-    payload: Record<string, unknown>,
-    clave: string,
-    porDefecto: number,
-  ): number {
-    const valor = payload[clave];
-    return typeof valor === 'number' ? valor : porDefecto;
-  }
-
-  private textoPayload(payload: Record<string, unknown>, clave: string): string {
-    const valor = payload[clave];
-    return typeof valor === 'string' ? valor : '';
-  }
-
-  private booleanoPayload(
-    payload: Record<string, unknown>,
-    clave: string,
-    porDefecto: boolean,
-  ): boolean {
-    const valor = payload[clave];
-    if (typeof valor === 'boolean') {
-      return valor;
-    }
-    if (typeof valor === 'number') {
-      return valor !== 0;
-    }
-    if (typeof valor === 'string') {
-      return valor === '1' || valor.toLowerCase() === 'true';
-    }
-    return porDefecto;
-  }
-
-  private cambiosDesdePayload(payload: Record<string, unknown>): Record<string, unknown> {
-    const cambios: Record<string, unknown> = {};
-    const excluir = new Set([
-      'id',
-      'uuid',
-      'creadoEn',
-      'actualizadoEn',
-      'eliminado',
-      'eliminadoEn',
-      'origen',
-    ]);
-    for (const [clave, valor] of Object.entries(payload)) {
-      if (!excluir.has(clave) && !CLAVES_RELACION.has(clave)) {
-        cambios[clave] = valor;
-      }
-    }
-    return cambios;
   }
 }

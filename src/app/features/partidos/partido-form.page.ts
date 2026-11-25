@@ -44,7 +44,7 @@ import { aCentavos } from '../../core/utils/dinero';
 import {
   aInputFechaHora,
   calcularDiaPartido,
-  desdeInputFechaHora,
+  fechaHoraLocal,
   textoDiaPartido,
 } from '../../core/utils/fechas';
 import {
@@ -131,7 +131,7 @@ export class PartidoFormPage implements OnDestroy {
   readonly climaClave = signal<string | null>(null);
   readonly climaCargando = signal(false);
   readonly diaCalculado = signal(
-    calcularDiaPartido(desdeInputFechaHora(aInputFechaHora(new Date().toISOString()))),
+    calcularDiaPartido(fechaHoraLocal(aInputFechaHora(new Date().toISOString()))),
   );
   readonly diferenciaGol = signal(0);
   readonly resultadoCalculado = signal<ResultadoPartido>(0);
@@ -216,7 +216,7 @@ export class PartidoFormPage implements OnDestroy {
     this.form.controls.diferenciaGol.valueChanges.subscribe(() => this.actualizarMarcador());
     this.form.controls.resultado.valueChanges.subscribe(() => this.actualizarMarcador());
     this.form.controls.fechaHora.valueChanges.subscribe((valor) => {
-      this.diaCalculado.set(calcularDiaPartido(desdeInputFechaHora(valor)));
+      this.diaCalculado.set(calcularDiaPartido(fechaHoraLocal(valor)));
     });
     this.actualizarTipo(1);
     this.autosave = setInterval(() => {
@@ -392,7 +392,7 @@ export class PartidoFormPage implements OnDestroy {
         categoria: partido.clima,
       });
       this.climaClave.set(
-        `${partido.canchaId}|${desdeInputFechaHora(aInputFechaHora(partido.fechaHora))}`,
+        `${partido.canchaId}|${fechaHoraLocal(aInputFechaHora(partido.fechaHora))}`,
       );
     }
   }
@@ -513,7 +513,7 @@ export class PartidoFormPage implements OnDestroy {
 
   async obtenerClima(avisar = false): Promise<ClimaPartido | null> {
     const canchaId = Number(this.form.controls.canchaId.value);
-    const fechaIso = desdeInputFechaHora(this.form.controls.fechaHora.value);
+    const fechaIso = fechaHoraLocal(this.form.controls.fechaHora.value);
     const clave = `${canchaId}|${fechaIso}`;
     const actual = this.climaObtenido();
     if (this.climaClave() === clave && actual) {
@@ -553,7 +553,7 @@ export class PartidoFormPage implements OnDestroy {
   ): Promise<NuevoPartido> {
     const valores = this.form.getRawValue();
     const tipo = this.tipoPartido();
-    const fechaHora = desdeInputFechaHora(valores.fechaHora);
+    const fechaHora = fechaHoraLocal(valores.fechaHora);
     // El autoguardado no sale a la red: usa el clima ya obtenido si sigue vigente.
     const clima = silencioso
       ? this.climaClave() === `${Number(valores.canchaId)}|${fechaHora}`

@@ -7,6 +7,22 @@ export function aInputFechaHora(iso: string | null | undefined): string {
   return new Date(fecha.getTime() - desfase).toISOString().slice(0, 16);
 }
 
+/**
+ * `fecha_hora` del partido (contrato v2): hora de pared local "YYYY-MM-DDTHH:MM",
+ * nunca UTC. Lo que trae zona (Z u offset) se pasa a la hora local; lo que no
+ * la trae se recorta (sin segundos). Lo ilegible cae en "ahora".
+ */
+export function fechaHoraLocal(valor: string | null | undefined): string {
+  const limpio = (valor ?? '').trim().replace(' ', 'T');
+  if (/^\d{4}-\d{2}-\d{2}$/.test(limpio)) {
+    return `${limpio}T00:00`;
+  }
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(limpio)) {
+    return limpio.slice(0, 16);
+  }
+  return aInputFechaHora(limpio) || aInputFechaHora(null);
+}
+
 export function desdeInputFechaHora(valor: string): string {
   const fecha = new Date(valor);
   return Number.isNaN(fecha.getTime()) ? new Date().toISOString() : fecha.toISOString();

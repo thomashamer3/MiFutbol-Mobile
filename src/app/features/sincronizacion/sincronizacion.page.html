@@ -97,7 +97,7 @@
           @for (conflicto of conflictos(); track conflicto.uuid) {
             <ion-item>
               <ion-label>
-                <h3>{{ conflicto.uuid }}</h3>
+                <h3>{{ conflicto.entidad }} · {{ conflicto.uuid }}</h3>
                 <p>{{ conflicto.creadoEn | fechaPartido }}</p>
               </ion-label>
               <ion-button

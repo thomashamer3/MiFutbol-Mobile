@@ -54,6 +54,8 @@ describe('BackupService', () => {
 
     expect(filas).toBe(1002);
     expect(lotes).toEqual([500, 500, 2]);
-    expect(llamadas.every((llamada) => llamada === 'true:DELETE')).toBe(true);
+    // DELETE de cada tabla y, al final, la normalización de fecha_hora (sync v2), todo en la transacción.
+    expect(llamadas.slice(0, -1).every((llamada) => llamada === 'true:DELETE')).toBe(true);
+    expect(llamadas.at(-1)).toBe('true:UPDATE');
   });
 });

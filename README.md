@@ -98,17 +98,18 @@ El APK queda en `android/app/build/outputs/apk/debug/app-debug.apk`. Para public
 
 ## Sincronización con MiFutbolC
 
-La sincronización es **opcional**: la app funciona completa sin ella.
+La sincronización es **opcional**: la app funciona completa sin ella. Usa el contrato de sync **v2**, común a MiFutbolC, MiFutbolC#, MiFutbolR y esta app.
 
-1. Levantá PocketBase (en el repo está la versión 0.40.6 para Windows, en `pocketbase_0.40.6_windows_amd64/`):
-   ```bash
-   ./pocketbase serve
+El servidor PocketBase vive en el repo hub **MiFutbolServidor**: ahí están las migraciones (`pb_migrations/`, con las colecciones `canchas_sync`, `camisetas_sync`, `botines_sync` y `partidos_sync`), el contrato (`CONTRATO_SYNC.md`) y los fixtures. Ya no hace falta importar un esquema a mano.
+
+1. En MiFutbolServidor, levantá PocketBase con las migraciones aplicadas:
+   ```powershell
+   pwsh -File scripts/iniciar.ps1
    ```
-2. Desde el panel de administración, importá las colecciones de [`pb_schema.json`](pb_schema.json) (`partidos_sync`, `camisetas_sync`, `botines_sync`).
-3. Creá un usuario para la app.
-4. En la app: **Más → Sincronización**, cargá la URL del servidor, el email y la contraseña.
+2. Creá un usuario para la app.
+3. En la app: **Más → Sincronización**, cargá la URL del servidor, el email y la contraseña.
 
-Los partidos, camisetas y botines se suben y bajan en ambos sentidos; si el mismo registro cambió en los dos lados, la app muestra el conflicto para que elijas cuál queda.
+Canchas, camisetas, botines y partidos primero se bajan y después se suben, en ese orden. Si un registro cambió en los dos lados desde la última sync, la app muestra el conflicto para que elijas cuál queda. Los borradores no se suben hasta que los finalizás.
 
 ---
 

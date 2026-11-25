@@ -6,7 +6,7 @@ import { Share } from '@capacitor/share';
 
 import { DatabaseService } from '../db/database.service';
 import { Fila, numero } from '../db/mappers';
-import { VERSION_ESQUEMA_3 } from '../db/schema';
+import { NORMALIZAR_FECHA_HORA, VERSION_ESQUEMA_3 } from '../db/schema';
 import { SettingsService } from '../settings/settings.service';
 
 const FORMATO = 'mifutbol-backup';
@@ -273,6 +273,8 @@ export class BackupService {
         }
       }
       await db.ejecutarLote(lote);
+      // Un backup anterior al sync v2 trae `fecha_hora` en UTC: se pasa a hora local.
+      await db.ejecutar(NORMALIZAR_FECHA_HORA);
     });
     return filas;
   }

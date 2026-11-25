@@ -1,129 +1,98 @@
 import { describe, expect, it } from 'vitest';
 
+import botin from './fixtures-v2/botin.json';
+import camiseta from './fixtures-v2/camiseta.json';
+import cancha from './fixtures-v2/cancha.json';
+import partido from './fixtures-v2/partido.json';
+import partidoClavesExtra from './fixtures-v2/partido_claves_extra.json';
+import partidoMin from './fixtures-v2/partido_min.json';
 import {
-  codigoResultado,
-  codigoTipoPartido,
-  normalizarPayloadRemoto,
-  payloadEntidadParaEscritorio,
-  payloadParaEscritorio,
+  EntidadSync,
+  Payload,
+  comoPayload,
+  parsearPayload,
+  payloadValido,
+  serializarPayload,
 } from './sync-payload';
 
-describe('normalizarPayloadRemoto', () => {
-  it('convierte las columnas del escritorio a camelCase', () => {
-    const payload = normalizarPayloadRemoto({
-      fecha_hora: '2026-10-20T12:00:00',
-      goles_equipo: 3,
-      goles_rival: 1,
-      rendimiento_general: 8,
-      cancha_nombre: 'Cancha Test',
-      camiseta_nombre: 'Titular',
-    });
+const FIXTURES: [EntidadSync, { payload: Payload }][] = [
+  ['cancha', cancha],
+  ['camiseta', camiseta],
+  ['botin', botin],
+  ['partido', partido],
+  ['partido', partidoMin],
+  ['partido', partidoClavesExtra],
+];
 
-    expect(payload).toMatchObject({
-      fechaHora: '2026-10-20T12:00:00',
-      golesEquipo: 3,
-      golesRival: 1,
-      rendimientoGeneral: 8,
-      canchaNombre: 'Cancha Test',
-      camisetaNombre: 'Titular',
-    });
+describe('payload v2 (funciones puras)', () => {
+  it('serializar(parsear(F), preservado = F.payload) == F.payload para cada fixture', () => {
+    for (const [entidad, fixture] of FIXTURES) {
+      const fila = parsearPayload(entidad, fixture.payload);
+      expect(serializarPayload(entidad, fila, fixture.payload)).toEqual(fixture.payload);
+    }
   });
 
-  it('traduce los enums de texto del escritorio', () => {
-    expect(normalizarPayloadRemoto({ resultado: 'Victoria', tipo_partido: 'Torneo' })).toMatchObject({
+  it('mapea enums de texto canónico a los códigos de Ionic, degradando el clima', () => {
+    const fila = parsearPayload('partido', partido.payload);
+    expect(fila).toMatchObject({
+      fecha_hora: '2026-11-22T21:30',
       resultado: 1,
-      tipoPartido: 2,
+      tipo_partido: 2,
+      formato_partido: 'Futbol 7',
+      estado_cancha: 2,
+      clima: 3, // lluvia_moderada → lluvia
+      dia: 6,
+      tarjeta: 2,
+      precio_centavos: 650000,
+      atajaste_todo_el_partido: 0,
+      favorito: 1,
+      cancha_uuid: cancha.uuid,
     });
-    expect(normalizarPayloadRemoto({ resultado: 'Empate', tipo_partido: 'Entrenamiento' })).toMatchObject({
-      resultado: 2,
-      tipoPartido: 3,
+    expect(parsearPayload('cancha', cancha.payload)).toMatchObject({
+      tipo_cancha: 'Fútbol 5', // primer valor del array
+      superficie: 'Césped sintético',
+      techada_estado: 'Sí',
+      activa: 0,
     });
-    expect(normalizarPayloadRemoto({ resultado: 'Derrota', tipo_partido: 'Amistoso' })).toMatchObject({
-      resultado: 3,
-      tipoPartido: 1,
-    });
+    expect(parsearPayload('partido', partidoClavesExtra.payload)['clima']).toBe(0); // granizo
   });
 
-  it('acepta payload serializado y descarta valores inválidos', () => {
-    expect(normalizarPayloadRemoto('{"goles_equipo":2}')).toEqual({ golesEquipo: 2 });
-    expect(normalizarPayloadRemoto('no es json')).toEqual({});
-    expect(normalizarPayloadRemoto(null)).toEqual({});
-    expect(normalizarPayloadRemoto([1, 2])).toEqual({});
+  it('sin preservado escribe todas las claves conocidas con su texto canónico', () => {
+    for (const [entidad, fixture] of FIXTURES.slice(1, 3)) {
+      const fila = parsearPayload(entidad, fixture.payload);
+      expect(serializarPayload(entidad, fila, null)).toEqual(fixture.payload);
+    }
+    const sinPreservar = serializarPayload('partido', parsearPayload('partido', partido.payload), null);
+    expect(sinPreservar).toEqual({ ...partido.payload, clima: 'lluvia' });
+    const canchaLocal = serializarPayload('cancha', parsearPayload('cancha', cancha.payload), null);
+    expect(canchaLocal['tipo_cancha']).toEqual(['futbol_5']);
+    expect(canchaLocal).not.toHaveProperty('tiene_marcador');
   });
 
-  it('no confunde valores numéricos ya normalizados', () => {
-    expect(codigoResultado('Victoria')).toBe(1);
-    expect(codigoTipoPartido('Torneo')).toBe(2);
-    expect(normalizarPayloadRemoto({ resultado: 2, tipo_partido: 3 })).toMatchObject({
-      resultado: 2,
-      tipoPartido: 3,
-    });
-  });
-});
-
-describe('payloadParaEscritorio', () => {
-  it('genera snake_case y enums de texto compatibles con MiFutbolC', () => {
-    const payload = payloadParaEscritorio({
-      fechaHora: '2026-10-20T12:00:00',
-      golesEquipo: 3,
-      canchaNombre: 'Cancha Test',
-      camisetaNombre: 'Titular',
-      resultado: 1,
-      tipoPartido: 2,
-    });
-
-    expect(payload).toEqual({
-      fecha_hora: '2026-10-20T12:00:00',
-      goles_equipo: 3,
-      cancha_nombre: 'Cancha Test',
-      camiseta_nombre: 'Titular',
-      resultado: 'victoria',
-      tipo_partido: 'torneo',
-    });
+  it('no degrada: sólo reescribe lo que cambió localmente', () => {
+    const fila = parsearPayload('partido', partido.payload);
+    const igual = serializarPayload('partido', { ...fila, clima: 3 }, partido.payload);
+    expect(igual['clima']).toBe('lluvia_moderada');
+    const cambiado = serializarPayload('partido', { ...fila, clima: 1, goles: 4 }, partido.payload);
+    expect(cambiado).toMatchObject({ clima: 'despejado', goles: 4 });
+    const extra = serializarPayload(
+      'partido',
+      parsearPayload('partido', partidoClavesExtra.payload),
+      partidoClavesExtra.payload,
+    );
+    expect(extra['x_futuro']).toEqual({ a: 1 });
+    // Una lápida resucitada parte de {}: las obligatorias siempre se escriben.
+    expect(serializarPayload('partido', parsearPayload('partido', partidoMin.payload), {})).toEqual(
+      partidoMin.payload,
+    );
   });
 
-  it('puede volver a normalizarse sin perder los datos', () => {
-    const original = {
-      fechaHora: '2026-10-20T12:00:00',
-      canchaNombre: 'Cancha Test',
-      camisetaNombre: 'Titular',
-      resultado: 3,
-      tipoPartido: 3,
-    };
-    expect(normalizarPayloadRemoto(payloadParaEscritorio(original))).toEqual(original);
-  });
-});
-
-describe('payloadEntidadParaEscritorio', () => {
-  it('convierte los campos de camiseta y botín a snake_case', () => {
-    expect(
-      payloadEntidadParaEscritorio({
-        nombre: 'Titular',
-        colorPrincipal: 'Verde',
-        costoCentavos: 25000,
-        fueRegalo: true,
-        activa: true,
-      }),
-    ).toEqual({
-      nombre: 'Titular',
-      color_principal: 'Verde',
-      costo_centavos: 25000,
-      fue_regalo: true,
-      activa: true,
-    });
-
-    expect(
-      payloadEntidadParaEscritorio({
-        nombre: 'Predator',
-        estadoFisico: 'Bueno',
-        costoCentavos: 120000,
-        activa: false,
-      }),
-    ).toEqual({
-      nombre: 'Predator',
-      estado_fisico: 'Bueno',
-      costo_centavos: 120000,
-      activa: false,
-    });
+  it('valida las claves obligatorias y acepta payload como texto', () => {
+    expect(payloadValido('partido', partidoMin.payload)).toBe(true);
+    expect(payloadValido('partido', { fecha_hora: '2026-11-23T10:15', goles: 1 })).toBe(false);
+    expect(payloadValido('camiseta', { nombre: 3 })).toBe(false);
+    expect(comoPayload('{"goles":2}')).toEqual({ goles: 2 });
+    expect(comoPayload('no es json')).toEqual({});
+    expect(comoPayload([1, 2])).toEqual({});
   });
 });

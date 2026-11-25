@@ -274,7 +274,8 @@ describe('importación MiFutbolC -> MiFutbolMobile', () => {
     expect(partido['clima']).toBe(1);
     expect(partido['dia']).toBe(5);
     expect(partido['atajaste_todo_el_partido']).toBe(1);
-    expect(partido['fecha_hora']).toBe('2026-10-18T23:00:00.000Z');
+    // Hora de pared local sin zona (contrato de sync v2): no se corre a UTC.
+    expect(partido['fecha_hora']).toBe('2026-10-18T20:00');
     expect(partido['comentario_personal']).toBe(MOVIL.partidos[0].comentarioPersonal);
     expect(partido['diferencia_gol']).toBe(6);
 

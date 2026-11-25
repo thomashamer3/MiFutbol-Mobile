@@ -13,7 +13,7 @@ import { haceDiasIso } from '../../utils/fechas';
 import { ahoraIso, nuevoUuid } from '../../utils/ids';
 import { DatabaseService } from '../database.service';
 import { FinanciamientoRepository } from './financiamiento.repository';
-import { Fila, mapPartido, mapPartidoConRelaciones, numero, texto } from '../mappers';
+import { Fila, mapPartido, mapPartidoConRelaciones, numero } from '../mappers';
 
 const COLUMNAS = `
   id, uuid, cancha_id, camiseta_id, botin_id, equipo_id, fecha_hora, goles,
@@ -122,13 +122,6 @@ const SQL_INSERT = `INSERT INTO partido (
 const SQL_UPDATE = `UPDATE partido SET
   ${CAMPOS.map((campo) => `${campo.columna} = ?`).join(', ')}, actualizado_en = ?
 WHERE id = ? AND eliminado = 0;`;
-
-export interface PartidoParaSync extends Partido {
-  canchaUuid: string;
-  canchaNombre: string;
-  camisetaUuid: string;
-  camisetaNombre: string;
-}
 
 export interface FiltrosPartidos {
   busqueda?: string;
@@ -366,7 +359,7 @@ export class PartidoRepository {
         throw new Error('No se pudo crear el partido.');
       }
       if (opciones.encolar !== false) {
-        await this.encolarSync(id, uuid, 'upsert', ahora);
+        await this.encolarSync(id, 'upsert', ahora);
       }
       if (opciones.sincronizarFinanzas !== false) {
         await this.finanzas.sincronizarGastoPartido(
@@ -406,7 +399,7 @@ export class PartidoRepository {
         throw new Error('No se pudo leer el partido actualizado.');
       }
       if (opciones.encolar !== false) {
-        await this.encolarSync(id, partido.uuid, 'upsert', ahora);
+        await this.encolarSync(id, 'upsert', ahora);
       }
       if (
         partido.precioCentavos !== actual.precioCentavos ||
@@ -487,10 +480,15 @@ export class PartidoRepository {
   }
 
   async cambiarFavorito(id: number, favorito: boolean): Promise<void> {
-    await this.db.ejecutar(
-      'UPDATE partido SET favorito = ?, actualizado_en = ? WHERE id = ? AND eliminado = 0;',
-      [favorito ? 1 : 0, ahoraIso(), id],
-    );
+    const ahora = ahoraIso();
+    await this.db.transaccion(async () => {
+      await this.db.ejecutar(
+        'UPDATE partido SET favorito = ?, actualizado_en = ? WHERE id = ? AND eliminado = 0;',
+        [favorito ? 1 : 0, ahora, id],
+      );
+      // `favorito` viaja en el payload v2.
+      await this.encolarSync(id, 'upsert', ahora);
+    });
   }
 
   async eliminar(id: number): Promise<void> {
@@ -505,7 +503,7 @@ export class PartidoRepository {
         'UPDATE partido SET eliminado = 1, eliminado_en = ?, actualizado_en = ? WHERE id = ?;',
         [ahora, ahora, id],
       );
-      await this.encolarSync(id, partido.uuid, 'delete', ahora);
+      await this.encolarSync(id, 'delete', ahora);
     });
   }
 
@@ -522,7 +520,7 @@ export class PartidoRepository {
       );
       await this.db.ejecutar(
         `INSERT INTO sync_dirty (partido_id, uuid, operacion, estado, creado_en, actualizado_en)
-         SELECT id, uuid, 'upsert', 'pendiente', ?, ? FROM partido WHERE id = ?
+         SELECT id, uuid, 'upsert', 'pendiente', ?, ? FROM partido WHERE id = ? AND estado = 'finalizado'
          ON CONFLICT(uuid, operacion, estado) DO UPDATE SET
            partido_id = excluded.partido_id,
            actualizado_en = excluded.actualizado_en,
@@ -589,58 +587,28 @@ export class PartidoRepository {
     return filas[0] ? numero(filas[0], 'total') : 0;
   }
 
+  /** Sólo se encolan partidos finalizados: un borrador no se sube (contrato v2) y entra al finalizarse. */
   private async encolarSync(
     partidoId: number,
-    uuid: string,
     operacion: 'upsert' | 'delete',
     ahora: string,
   ): Promise<void> {
     await this.db.ejecutar(
       `INSERT INTO sync_dirty (partido_id, uuid, operacion, estado, creado_en, actualizado_en)
-       VALUES (?, ?, ?, 'pendiente', ?, ?)
+       SELECT id, uuid, ?, 'pendiente', ?, ? FROM partido WHERE id = ? AND estado = 'finalizado'
        ON CONFLICT(uuid, operacion, estado) DO UPDATE SET
          partido_id = excluded.partido_id,
          actualizado_en = excluded.actualizado_en,
          ultimo_error = '';`,
-      [partidoId, uuid, operacion, ahora, ahora],
+      [operacion, ahora, ahora, partidoId],
     );
-  }
-
-  async obtenerPorUuid(uuid: string): Promise<Partido | null> {
-    const filas = await this.db.consultar<Fila>(
-      `SELECT ${COLUMNAS} FROM partido WHERE uuid = ? AND eliminado = 0 LIMIT 1;`,
-      [uuid],
-    );
-    return filas[0] ? mapPartido(filas[0]) : null;
-  }
-
-  async obtenerParaSync(id: number): Promise<PartidoParaSync | null> {
-    const filas = await this.db.consultar<Fila>(
-      `SELECT ${COLUMNAS_CON_RELACIONES}, c.uuid AS cancha_uuid, k.uuid AS camiseta_uuid
-       FROM partido p
-       LEFT JOIN cancha c ON c.id = p.cancha_id
-       LEFT JOIN camiseta k ON k.id = p.camiseta_id
-       LEFT JOIN equipo e ON e.id = p.equipo_id
-       LEFT JOIN botin b ON b.id = p.botin_id
-       WHERE p.id = ? AND p.eliminado = 0 LIMIT 1;`,
-      [id],
-    );
-    const fila = filas[0];
-    if (!fila) {
-      return null;
-    }
-    return {
-      ...mapPartidoConRelaciones(fila),
-      canchaUuid: texto(fila, 'cancha_uuid'),
-      camisetaUuid: texto(fila, 'camiseta_uuid'),
-    };
   }
 
   async reencolarTodos(): Promise<void> {
     const ahora = ahoraIso();
     await this.db.ejecutar(
       `INSERT INTO sync_dirty (partido_id, uuid, operacion, estado, creado_en, actualizado_en)
-       SELECT id, uuid, 'upsert', 'pendiente', ?, ? FROM partido WHERE eliminado = 0
+       SELECT id, uuid, 'upsert', 'pendiente', ?, ? FROM partido WHERE eliminado = 0 AND estado = 'finalizado'
        ON CONFLICT(uuid, operacion, estado) DO UPDATE SET
          partido_id = excluded.partido_id,
          actualizado_en = excluded.actualizado_en,
@@ -653,7 +621,7 @@ export class PartidoRepository {
     const ahora = ahoraIso();
     await this.db.ejecutar(
       `INSERT INTO sync_dirty (partido_id, uuid, operacion, estado, creado_en, actualizado_en)
-       SELECT id, uuid, 'upsert', 'pendiente', ?, ? FROM partido WHERE eliminado = 0 AND uuid = ?
+       SELECT id, uuid, 'upsert', 'pendiente', ?, ? FROM partido WHERE eliminado = 0 AND estado = 'finalizado' AND uuid = ?
        ON CONFLICT(uuid, operacion, estado) DO UPDATE SET
          partido_id = excluded.partido_id,
          actualizado_en = excluded.actualizado_en,
@@ -663,8 +631,9 @@ export class PartidoRepository {
   }
 
   async listarPorDia(fecha: string): Promise<PartidoConRelaciones[]> {
-    const inicio = new Date(`${fecha}T00:00:00`).toISOString();
-    const fin = new Date(`${fecha}T23:59:59.999`).toISOString();
+    // `fecha_hora` es hora local "YYYY-MM-DDTHH:MM" (contrato v2).
+    const inicio = `${fecha}T00:00`;
+    const fin = `${fecha}T23:59`;
     const filas = await this.db.consultar<Fila>(
       `SELECT ${COLUMNAS_CON_RELACIONES}
        FROM partido p

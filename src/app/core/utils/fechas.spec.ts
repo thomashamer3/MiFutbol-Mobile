@@ -6,6 +6,7 @@ import {
   etiquetasMes,
   desdeInputFechaHora,
   esFechaValida,
+  fechaHoraLocal,
   haceDiasIso,
   limitesTardeAtardecer,
   textoDiaPartido,
@@ -21,6 +22,15 @@ describe('utilidades de fechas', () => {
     const iso = desdeInputFechaHora('2026-10-20T21:30');
     expect(iso.endsWith('Z')).toBe(true);
     expect(new Date(iso).getHours()).toBe(21);
+  });
+
+  it('normaliza fecha_hora del partido a hora local sin zona', () => {
+    expect(fechaHoraLocal('2026-10-20T21:30')).toBe('2026-10-20T21:30');
+    expect(fechaHoraLocal('2026-10-20 21:30:00')).toBe('2026-10-20T21:30');
+    expect(fechaHoraLocal('2026-10-20')).toBe('2026-10-20T00:00');
+    const utc = new Date(2026, 9, 20, 21, 30).toISOString();
+    expect(fechaHoraLocal(utc)).toBe('2026-10-20T21:30');
+    expect(fechaHoraLocal('basura')).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
   });
 
   it('calcula una fecha de corte hacia atras', () => {

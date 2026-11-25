@@ -30,7 +30,7 @@ import {
 
 import { PartidoRepository } from '../../core/db/repositories/partido.repository';
 import { TEXTOS } from '../../core/i18n/textos';
-import { textoDiaPartido } from '../../core/utils/fechas';
+import { fechaHoraLocal, textoDiaPartido } from '../../core/utils/fechas';
 import { descripcionClima } from '../../core/weather/weather.service';
 import { PartidoConRelaciones } from '../../shared/models/entidades';
 import { DineroPipe } from '../../shared/pipes/dinero.pipe';
@@ -242,7 +242,7 @@ export class PartidoDetallePage {
       return;
     }
     try {
-      const nuevo = await this.repo.duplicar(partido.id, new Date().toISOString());
+      const nuevo = await this.repo.duplicar(partido.id, fechaHoraLocal(new Date().toISOString()));
       await this.feedback.exito(this.textos.partidos.duplicado);
       await this.router.navigate(['/tabs/partidos', nuevo.id, 'editar']);
     } catch {

@@ -493,3 +493,50 @@ export const MIGRACION_4_FTS: readonly string[] = [
 
 export const MARCAR_VERSION_4 = 'PRAGMA user_version = 4;';
 
+
+export const VERSION_ESQUEMA_5 = 5;
+
+/**
+ * `fecha_hora` del partido en hora de pared local "YYYY-MM-DDTHH:MM" (contrato
+ * de sync v2, regla 3). Antes se guardaba en UTC con Z y, según el origen, con
+ * segundos o espacio: lo que trae zona pasa a hora local ('localtime' usa la
+ * zona del dispositivo) y lo demás se recorta. Idempotente; también se aplica
+ * después de restaurar un backup viejo.
+ */
+export const NORMALIZAR_FECHA_HORA = `UPDATE partido SET fecha_hora = CASE
+  WHEN fecha_hora GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]' THEN fecha_hora || 'T00:00'
+  WHEN fecha_hora GLOB '*[Zz]' OR fecha_hora GLOB '*[-+][0-9][0-9]:[0-9][0-9]'
+    THEN COALESCE(strftime('%Y-%m-%dT%H:%M', fecha_hora, 'localtime'), fecha_hora)
+  ELSE replace(substr(fecha_hora, 1, 16), ' ', 'T')
+END
+WHERE fecha_hora NOT GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]T[0-9][0-9]:[0-9][0-9]';`;
+
+/**
+ * V5: sync v2 (`MiFutbolServidor/CONTRATO_SYNC.md`). Va por `executeSet()` en
+ * una transacción junto con MARCAR_VERSION_5.
+ * - `sync_base` (último `updated_at_client` acordado con el servidor) y
+ *   `sync_payload` (último payload, para preservar claves desconocidas) en las
+ *   4 tablas que se sincronizan.
+ * - `sync_conflictos.entidad`: los conflictos ya no son sólo de partidos.
+ * - `fecha_hora` local.
+ * - El servidor v2 arranca vacío: se descartan conflictos y cursores v1 y se
+ *   encolan los partidos finalizados (cancha/camiseta/botín quedan pendientes
+ *   solos porque su `sync_base` es NULL). Los borradores no se suben.
+ */
+export const MIGRACION_5: readonly string[] = [
+  ...['cancha', 'camiseta', 'botin', 'partido'].flatMap((tabla) => [
+    `ALTER TABLE ${tabla} ADD COLUMN sync_base TEXT;`,
+    `ALTER TABLE ${tabla} ADD COLUMN sync_payload TEXT;`,
+  ]),
+  "ALTER TABLE sync_conflictos ADD COLUMN entidad TEXT NOT NULL DEFAULT 'partido';",
+  NORMALIZAR_FECHA_HORA,
+  'DELETE FROM sync_conflictos;',
+  "UPDATE OR REPLACE sync_dirty SET estado = 'pendiente' WHERE estado = 'conflicto';",
+  "DELETE FROM sync_dirty WHERE uuid IN (SELECT uuid FROM partido WHERE estado = 'borrador');",
+  `INSERT INTO sync_dirty (partido_id, uuid, operacion, estado, creado_en, actualizado_en)
+   SELECT id, uuid, 'upsert', 'pendiente', actualizado_en, actualizado_en FROM partido
+   WHERE eliminado = 0 AND estado = 'finalizado' AND uuid NOT IN (SELECT uuid FROM sync_dirty);`,
+  "DELETE FROM settings WHERE clave LIKE 'sync_cursor%' OR clave = 'sync_ultima';",
+];
+
+export const MARCAR_VERSION_5 = 'PRAGMA user_version = 5;';

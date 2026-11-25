@@ -83,11 +83,13 @@ Riesgo corregido: antes `page_size`/`auto_vacuum` iban después de `journal_mode
 
 ---
 
-## 4. Migraciones (user_version V1 → V3)
+## 4. Migraciones (user_version V1 → V5)
 
 - `MIGRACION_1` (14 tablas + índices) + `PRAGMA user_version = 1` en **una sola transacción** (`execute(..., true)`). Después, `VACUUM` fuera de transacción y sólo en el primer arranque.
 - `MIGRACION_2`: `sync_conflictos` + índice único.
 - `MIGRACION_3`: `presupuesto` + índice.
+- `MIGRACION_4`: limpieza de índices redundantes, NOCASE y trigger FTS por columna.
+- `MIGRACION_5` (sync v2, `executeSet` en una transacción): `sync_base` y `sync_payload` en cancha/camiseta/botín/partido, `sync_conflictos.entidad`, `fecha_hora` normalizada a hora local `YYYY-MM-DDTHH:MM` (`NORMALIZAR_FECHA_HORA`, también tras restaurar un backup), descarta conflictos y cursores v1 y encola los partidos finalizados para el servidor v2.
 - **Recuperación**: si `user_version < N` pero las tablas de esa migración ya existen (arranque anterior interrumpido), sólo se graba la versión (`tablasExisten()`), evitando el error fatal `table already exists`.
 - **Idempotencia verificada** en test real con SQLite (sql.js): V1→V2→V3, CHECKs, FK y reapertura del archivo exportado conservan esquema, datos y versión.
 

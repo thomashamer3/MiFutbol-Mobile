@@ -12,6 +12,7 @@ import { PerfilRepository } from '../db/repositories/perfil.repository';
 import { RecordatorioRepository } from '../db/repositories/recordatorio.repository';
 import { DatabaseService } from '../db/database.service';
 import { Fila } from '../db/mappers';
+import { fechaHoraLocal } from '../utils/fechas';
 
 export interface ResultadoImportacion {
   importados: number;
@@ -320,7 +321,10 @@ export class ImportService {
       try {
         const canchaId = this.resolverId(registro, ['canchaId', 'cancha_id'], ['cancha', 'canchaNombre', 'cancha_nombre'], mapas.canchas);
         const camisetaId = this.resolverId(registro, ['camisetaId', 'camiseta_id'], ['camiseta', 'camisetaNombre', 'camiseta_nombre'], mapas.camisetas);
-        const fechaHora = this.fechaHora(registro['fechaHora'] ?? registro['fecha_hora'] ?? registro['fecha']);
+        // Partido: hora local "YYYY-MM-DDTHH:MM" (contrato de sync v2).
+        const fechaHora = fechaHoraLocal(
+          this.fechaHora(registro['fechaHora'] ?? registro['fecha_hora'] ?? registro['fecha']),
+        );
         const goles = this.numero(registro, ['goles']);
         const asistencias = this.numero(registro, ['asistencias']);
 
