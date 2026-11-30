@@ -17,11 +17,22 @@ import partidoMin from './fixtures-v2/partido_min.json';
 import {
   CuerpoPB,
   PocketBaseClient,
+  PocketBaseError,
   RegistroPB,
   filtroCursor,
   literalFiltro,
 } from './pocketbase.client';
 import { SyncService } from './sync.service';
+
+// En el runner de tests no hay localStorage: `@capacitor/preferences` lo usa y
+// por eso se reemplaza por un doble en memoria.
+vi.mock('@capacitor/preferences', () => ({
+  Preferences: {
+    get: async () => ({ value: null }),
+    set: async () => undefined,
+    remove: async () => undefined,
+  },
+}));
 
 let SQL: SqlJsStatic;
 
@@ -93,6 +104,7 @@ describe('SyncService (SQLite real, contrato v2)', () => {
   let buscar: MockInstance<PocketBaseClient['buscarPorUuid']>;
   let crear: MockInstance<PocketBaseClient['crear']>;
   let actualizar: MockInstance<PocketBaseClient['actualizar']>;
+  let authRefresh: MockInstance<PocketBaseClient['authRefresh']>;
 
   beforeEach(() => {
     const db = new SQL.Database();
@@ -121,6 +133,9 @@ describe('SyncService (SQLite real, contrato v2)', () => {
         async (_url: string, _token: string, _coleccion: string, _id: string, cuerpo: CuerpoPB) =>
           registro(cuerpo),
       );
+    authRefresh = vi
+      .spyOn(PocketBaseClient.prototype, 'authRefresh')
+      .mockResolvedValue({ token: '', userId: '' });
 
     sync = TestBed.inject(SyncService);
     sync.url.set('http://pb.local');
@@ -242,6 +257,59 @@ describe('SyncService (SQLite real, contrato v2)', () => {
       expect(cuerpo.updated_at_client > partido.updated_at_client).toBe(true);
       expect(cuerpo.updated_at_client).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/);
       expect(contar(base, 'SELECT COUNT(*) FROM sync_dirty;')).toBe(0);
+    });
+  });
+
+  describe('sesión (sección 6)', () => {
+    it('la sync empieza con auth-refresh y guarda el token nuevo', async () => {
+      authRefresh.mockResolvedValue({ token: 'tok-2', userId: 'usr1' });
+      let tokenUsado = '';
+      listar.mockImplementation(async (_url: string, token: string, _coleccion: string) => {
+        tokenUsado = token;
+        return [];
+      });
+
+      await sync.sincronizar();
+
+      expect(sync.error()).toBeNull();
+      expect(authRefresh).toHaveBeenCalledTimes(1);
+      expect(authRefresh.mock.calls[0]).toEqual(['http://pb.local', '']);
+      expect(tokenUsado).toBe('tok-2');
+    });
+
+    it('auth-refresh rechazado corta la sync sin tocar registros, cursores ni la cola', async () => {
+      authRefresh.mockRejectedValue(new PocketBaseError('x', 401));
+      base.db.exec(
+        "INSERT INTO cancha (uuid, nombre, creado_en, actualizado_en, sync_base) VALUES ('c-1', 'El Potrero', '2026-01-01', '2026-01-01', '2026-01-01');" +
+          "INSERT INTO camiseta (uuid, nombre, creado_en, actualizado_en, sync_base) VALUES ('k-1', 'Titular', '2026-01-01', '2026-01-01', '2026-01-01');",
+      );
+      await partidos.crear({
+        canchaId: 1,
+        camisetaId: 1,
+        fechaHora: '2026-10-20T20:00',
+        goles: 1,
+        asistencias: 0,
+        resultado: 1,
+        tipoPartido: 1,
+        rivalNombre: 'Los Pibes',
+        estado: 'finalizado',
+      });
+      base.db.exec(
+        "INSERT INTO settings (clave, valor) VALUES ('sync_cursor', '2026-01-01 00:00:00.000Z');" +
+          "INSERT INTO settings (clave, valor) VALUES ('sync_cursor_id', 'abc');",
+      );
+
+      await sync.sincronizar();
+
+      expect(sync.error()).toContain('Sesión vencida');
+      expect(listar).not.toHaveBeenCalled();
+      expect(crear).not.toHaveBeenCalled();
+      expect(actualizar).not.toHaveBeenCalled();
+      expect(valor(base, "SELECT valor FROM settings WHERE clave = 'sync_cursor';")).toBe(
+        '2026-01-01 00:00:00.000Z',
+      );
+      expect(valor(base, "SELECT valor FROM settings WHERE clave = 'sync_cursor_id';")).toBe('abc');
+      expect(contar(base, 'SELECT COUNT(*) FROM sync_dirty;')).toBe(1);
     });
   });
 

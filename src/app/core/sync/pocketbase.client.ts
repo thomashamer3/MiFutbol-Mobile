@@ -84,6 +84,19 @@ export class PocketBaseClient {
     return { token: datos.token, userId: datos.record?.id ?? '', email };
   }
 
+  /**
+   * Renueva la sesión con `auth-refresh` (contrato §6). Con un token vencido PB
+   * no responde 401 en los registros, solo acá: un 401/403 lanza PocketBaseError.
+   */
+  async authRefresh(url: string, token: string): Promise<{ token: string; userId: string }> {
+    const respuesta = await this.peticion(
+      `${this.normalizar(url)}/api/collections/users/auth-refresh`,
+      { method: 'POST', headers: { ...this.cabeceras(token) } },
+    );
+    const datos = (await respuesta.json()) as { token?: string; record?: { id?: string } };
+    return { token: datos.token ?? '', userId: datos.record?.id ?? '' };
+  }
+
   /** Una página desde el cursor (regla 6); siempre página 1, el avance lo da el filtro. */
   async listar(
     url: string,

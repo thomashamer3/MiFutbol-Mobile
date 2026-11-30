@@ -168,6 +168,17 @@ export class SyncService {
     this.error.set(null);
     const inicio = ahoraIso();
     try {
+      // Sección 6: renovar la sesión antes de tocar cursores o la cola. Un
+      // 401/403 de auth-refresh corta la sync sin mover nada.
+      const sesion = await this.cliente.authRefresh(this.url(), this.token);
+      if (sesion.token) {
+        this.token = sesion.token;
+        await Preferences.set({ key: CLAVE_TOKEN, value: sesion.token });
+      }
+      if (sesion.userId) {
+        this.userId = sesion.userId;
+        await Preferences.set({ key: CLAVE_USER, value: sesion.userId });
+      }
       // Regla 7: todo baja antes de subir. Un error de red al bajar corta la sync.
       for (const entidad of ENTIDADES_SYNC) {
         await this.bajar(entidad);
@@ -188,7 +199,15 @@ export class SyncService {
         );
       }
     } catch (error) {
-      this.error.set(error instanceof Error ? error.message : 'No se pudo sincronizar.');
+      const sesionVencida =
+        error instanceof PocketBaseError && (error.status === 401 || error.status === 403);
+      this.error.set(
+        sesionVencida
+          ? 'Sesión vencida. Ingresá correo y contraseña de nuevo.'
+          : error instanceof Error
+            ? error.message
+            : 'No se pudo sincronizar.',
+      );
     } finally {
       this.sincronizando.set(false);
       await this.actualizarEstado();
